@@ -48,6 +48,14 @@ button:disabled { opacity: .5; cursor: default; }
 .schede-nav { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
 .schede-nav button { background: #fff; color: var(--gr); border: 1.5px solid var(--riga); }
 .schede-nav button.attiva { background: var(--ar); color: #fff; border-color: var(--ar); }
+.notizie { background: #fff; border: 1.5px solid var(--riga); border-left: 4px solid var(--ve); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; }
+.notizie h3 { margin: 0 0 6px; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--gr); }
+.notizie a.notizia { display: block; padding: 7px 0; border-top: 1px solid var(--riga); color: inherit; text-decoration: none; }
+.notizie a.notizia:first-of-type { border-top: 0; }
+.notizie .quando { font-size: 13px; color: #8a8f97; }
+.notizie .titolo { font-weight: 700; color: #333; }
+.notizie .riassunto { font-size: 14px; }
+.schede-nav a.fuori { font-weight: 700; border-radius: 8px; padding: 11px 18px; background: #fff; color: var(--gr); border: 1.5px solid var(--ve); text-decoration: none; }
 .voci { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; }
 .voce-btn { background: #fff; color: #333; border: 1.5px solid var(--riga); border-radius: 12px; padding: 12px; text-align: left; display: flex; gap: 10px; align-items: center; font-weight: 600; font-size: 15px; line-height: 1.15; }
 .voce-btn:hover { border-color: var(--ar); }
@@ -158,6 +166,7 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
 
   <section id="v-app" class="nascosto">
     <nav class="schede-nav" id="nav"></nav>
+    <div class="notizie nascosto" id="notizie"></div>
 
     <div id="t-segnala">
       <div class="scheda" id="s-scegli">
@@ -301,7 +310,7 @@ function vista(nome) {
   $('b-cambio-annulla').classList.toggle('nascosto', !(S.io && !S.io.cambia));
   window.scrollTo(0, 0);
 }
-function fineSessione() { S.token = ''; S.io = null; svuotaMesi(); memoria('pres_t', null); vista('accesso'); }
+function fineSessione() { S.token = ''; S.io = null; svuotaMesi(); NOTIZIE = null; memoria('pres_t', null); vista('accesso'); }
 
 // ---------------------------------------------------------------- avvio e accesso
 async function avvio() {
@@ -354,17 +363,50 @@ $('b-cambio-annulla').addEventListener('click', () => vista('app'));
 $('b-esci').addEventListener('click', async () => { const t = S.token; fineSessione(); try { await chiama('esci', t); } catch (e) {} });
 
 // ---------------------------------------------------------------- schede
+const BACHECA = 'https://formedilpadova.netlify.app/';
+// Ultime notizie della bacheca delle RSU, in sola lettura: solo comunicati e avvisi, mai le segnalazioni.
+// La chiave è quella pubblica che la bacheca stessa usa nella sua pagina (sola lettura per chi non è delle RSU).
+const BACHECA_DATI = 'https://xktflrhnmklnrrpcscjk.supabase.co/rest/v1/';
+const BACHECA_CHIAVE = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhrdGZscmhubWtsbnJycGNzY2prIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMxNTEzNjksImV4cCI6MjA4ODcyNzM2OX0.YO7k8VZvTrgg5L_6oLI7kyECZfD1Kd-P6psHXvqDOH0';
+let NOTIZIE = null;
+function pulisciNotizia(s) {
+  return String(s || '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/^#+\s*/gm, '').replace(/\*+|==/g, '').replace(/\s+/g, ' ').trim();
+}
+async function leggiNotizie() {
+  const una = (tab, tipo) => fetch(BACHECA_DATI + tab + '?select=titolo,testo,data,created_at&order=created_at.desc&limit=3', { headers: { apikey: BACHECA_CHIAVE, Authorization: 'Bearer ' + BACHECA_CHIAVE }, credentials: 'omit' })
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => d.map((x) => Object.assign(x, { tipo })));
+  const [c, a] = await Promise.all([una('comunicati', 'Comunicato'), una('avvisi', 'Avviso')]);
+  return c.concat(a).sort((x, y) => String(y.created_at).localeCompare(String(x.created_at))).slice(0, 3);
+}
+async function mostraNotizie() {
+  const el = $('notizie');
+  el.classList.remove('nascosto');
+  if (!NOTIZIE) {
+    el.innerHTML = '<h3>Dalla bacheca sindacale</h3><p class="aiuto">Carico le ultime notizie&hellip;</p>';
+    try { NOTIZIE = await leggiNotizie(); }
+    catch (e) { el.innerHTML = '<h3>Dalla bacheca sindacale</h3><p class="aiuto">Non riesco a leggere la bacheca adesso: aprila col pulsante qui sopra.</p>'; return; }
+  }
+  if (!NOTIZIE.length) { el.innerHTML = '<h3>Dalla bacheca sindacale</h3><p class="aiuto">Nessuna notizia.</p>'; return; }
+  el.innerHTML = '<h3>Dalla bacheca sindacale</h3>' + NOTIZIE.map((n) => {
+    const d = String(n.data || n.created_at || '').slice(0, 10);
+    const r = pulisciNotizia(n.testo);
+    return '<a class="notizia" href="' + BACHECA + '" target="_blank" rel="noopener"><div class="quando">' + esc(n.tipo) + (d ? ' · ' + esc(gg(d)) : '') + '</div><div class="titolo">' + esc(pulisciNotizia(n.titolo)) + '</div><div class="riassunto">' + esc(r.length > 140 ? r.slice(0, 137).replace(/[\s.,;:…-]+$/, '') + '…' : r) + '</div></a>';
+  }).join('');
+}
 function disegnaNav() {
   const s = [['segnala', 'Segnala'], ['mese', 'Il mio mese']];
   if (S.io.ruolo === 'amministrazione') s.push(['tutte', 'Tutte le segnalazioni'], ['piano', 'Piano ferie'], ['persone', 'Colleghi']);
   else s.push(['piano', 'Piano ferie']);
   s.push(['password', 'La mia password']);
-  $('nav').innerHTML = s.map(([k, t]) => '<button data-scheda="' + k + '">' + t + '</button>').join('');
+  // La bacheca è delle RSU e resta un'app a sé: qui solo il collegamento (deciso dall'utente il 16/12/2026).
+  $('nav').innerHTML = s.map(([k, t]) => '<button data-scheda="' + k + '">' + t + '</button>').join('') +
+    '<a class="fuori" href="' + BACHECA + '" target="_blank" rel="noopener">Bacheca sindacale &#8599;</a>';
 }
 $('nav').addEventListener('click', (ev) => { const k = ev.target.dataset.scheda; if (k) { S.vedi = null; apri(k); } });
 function apri(k) {
   if (k === 'password') { $('cambio-perche').textContent = 'Per cambiare la tua password.'; return vista('cambio'); }
   document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('attiva', b.dataset.scheda === k));
+  if (k === 'segnala') mostraNotizie(); else $('notizie').classList.add('nascosto');
   ['segnala', 'mese', 'tutte', 'piano', 'persone'].forEach((x) => $('t-' + x).classList.toggle('nascosto', x !== k));
   document.querySelector('main').classList.toggle('largo', k === 'piano' || k === 'tutte');
   if (k === 'segnala') { S.modifica = null; mostraScelta(); }
