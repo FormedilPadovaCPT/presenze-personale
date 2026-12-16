@@ -522,22 +522,30 @@ function dataDi(iso) { const [y, m, g] = iso.split('-').map(Number); return new 
 function giorniTra(a, b) { const out = []; for (const d = dataDi(a); isoDi(d) <= b; d.setUTCDate(d.getUTCDate() + 1)) out.push(isoDi(d)); return out; }
 function fineSettimana(iso) { const g = dataDi(iso).getUTCDay(); return g === 0 || g === 6; }
 /** Giorni toccati -> periodi: i giorni attaccati (anche a cavallo di sabato e domenica) fanno un periodo solo; con unoAUno ogni giorno è un periodo. */
-function periodiDaGiorni(giorni, unoAUno) {
+function periodiDaGiorni(giorni, unoAUno, salta) {
   const out = [];
   [...giorni].sort().forEach((g) => {
     const ult = out[out.length - 1];
-    if (ult && !unoAUno && giorniTra(ult.al, g).slice(1, -1).every(fineSettimana)) { ult.al = g; return; }
+    if (ult && !unoAUno && giorniTra(ult.al, g).slice(1, -1).every(salta || fineSettimana)) { ult.al = g; return; }
     out.push({ dal: g, al: g });
   });
   return out;
 }
+/** I giorni della settimana in cui il collega lavora (1 = lunedì), letti dal registro; finché non arrivano, lunedì-venerdì. */
+const VOCI_LAVORO = ['ferie', 'permesso', 'recupero'];
+const NOMI_GG = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+function nonLavora(iso) { return (S.lavoro || [1, 2, 3, 4, 5]).indexOf(dataDi(iso).getUTCDay()) < 0; }
+/** Ferie, permessi e recuperi si segnano solo nei giorni di lavoro del collega. */
+function fuoriLavoro(iso) { return VOCI_LAVORO.includes(S.voce.chiave) && nonLavora(iso); }
+/** Fra due giorni scelti si salta quello in cui non si lavora o che vale per tutti: il periodo resta uno. */
+function saltabile(iso) { return nonLavora(iso) || !!(S.cal.gia && enteDi(S.cal.gia.ente, iso)); }
 /** Ferie e permessi non si segnano nei giorni che valgono già per tutti. */
 function enteBloccato(iso) { const e = S.cal.gia && enteDi(S.cal.gia.ente, iso); return (S.voce.chiave === 'ferie' || S.voce.chiave === 'permesso') && e ? e : null; }
 function unoAUno() { return !!(S.voce.giornata && S.scelte.tutta === false); }
 function testoPeriodo(p) { return p.dal === p.al ? gg(p.dal) : 'dal ' + gg(p.dal) + ' al ' + gg(p.al); }
 function riepilogoGiorni() {
   const n = S.cal.scelti.size;
-  $('f-giorni').textContent = !n ? 'Nessun giorno scelto.' : (n === 1 ? '1 giorno: ' : n + ' giorni: ') + periodiDaGiorni(S.cal.scelti, unoAUno()).map(testoPeriodo).join(', ');
+  $('f-giorni').textContent = !n ? 'Nessun giorno scelto.' : (n === 1 ? '1 giorno' : n + ' giorni') + (VOCI_LAVORO.includes(S.voce.chiave) ? ' di lavoro: ' : ': ') + periodiDaGiorni(S.cal.scelti, unoAUno(), saltabile).map(testoPeriodo).join(', ');
 }
 function disegnaCalScelta() {
   const m = S.cal.mese, [y, mo] = m.split('-').map(Number);
@@ -553,7 +561,7 @@ function disegnaCalScelta() {
     const iso = m + '-' + String(g).padStart(2, '0');
     const segni = gia ? gia.righe.filter((r) => r.stato !== 'respinta' && r.dal <= iso && r.al >= iso && !(S.modifica && r.id === S.modifica.id)) : [];
     const e = gia && enteDi(gia.ente, iso), preso = S.cal.scelti.has(iso);
-    h += '<div class="giorno cg' + (fineSettimana(iso) ? ' fine' : '') + (preso ? ' preso' : e ? ' ente' : '') + (enteBloccato(iso) ? ' ente-no' : '') + (iso === oggi ? ' oggi' : '') + '"' + (!preso ? attrEnte(e) : '') + ' data-giorno="' + iso + '"><div class="n">' + g + '</div>' + (e ? '<span class="ente-t">' + ENTE[e.tipo][2] + '</span>' : '') + '<div class="segni">' +
+    h += '<div class="giorno cg' + (fineSettimana(iso) || nonLavora(iso) ? ' fine' : '') + (preso ? ' preso' : e ? ' ente' : '') + (enteBloccato(iso) || fuoriLavoro(iso) ? ' ente-no' : '') + (iso === oggi ? ' oggi' : '') + '"' + (!preso ? attrEnte(e) : '') + ' data-giorno="' + iso + '"><div class="n">' + g + '</div>' + (e ? '<span class="ente-t">' + ENTE[e.tipo][2] + '</span>' : '') + '<div class="segni">' +
       segni.map((r) => '<span class="segno' + (r.stato === 'in attesa' ? ' attesa' : '') + '" style="background:' + COLORI[r.voce] + '">' + BREVE[r.voce] + '</span>').join('') + '</div></div>';
   }
   $('f-cal').innerHTML = h + '</div>' + (gia ? legendaEnte(gia.ente) : '');
@@ -576,10 +584,11 @@ async function caricaGia(m) {
     if ($('f-saldo')) $('f-saldo').innerHTML = testoSaldo(S.banca);
     if (S.cal && S.cal.mese === m && $('f-cal')) {
       S.cal.gia = { mese: m, righe: d.righe, chiuso: d.chiuso, ente: d.ente };
-      const tolti = [...S.cal.scelti].filter((g) => g.slice(0, 7) === m && enteBloccato(g));
+      if (d.lavoro) S.lavoro = d.lavoro;
+      const tolti = [...S.cal.scelti].filter((g) => g.slice(0, 7) === m && (enteBloccato(g) || fuoriLavoro(g)));
       tolti.forEach((g) => S.cal.scelti.delete(g));
       disegnaCalScelta();
-      msgCal(tolti.length ? (tolti.length === 1 ? 'Ho tolto il ' + gg(tolti[0]) : 'Ho tolto ' + tolti.map(gg).join(', ')) + ': vale già per tutti, non serve segnarlo.' : '', tolti.length ? 'err' : '');
+      msgCal(tolti.length ? (tolti.length === 1 ? 'Ho tolto il ' + gg(tolti[0]) : 'Ho tolto ' + tolti.map(gg).join(', ')) + ': non è un tuo giorno di lavoro o vale già per tutti, non serve segnarlo.' : '', tolti.length ? 'err' : '');
       datiMese(spostaMese(m, 1)).catch(() => {});
     }
   } catch (e) { if (S.cal && S.cal.mese === m) msgCal('Non riesco a leggere il mese: riprova fra poco.', 'err'); }
@@ -589,6 +598,7 @@ $('m-campi').addEventListener('click', (ev) => {
   if (cella) {
     const iso = cella.dataset.giorno, c = S.cal.scelti, e = enteBloccato(iso);
     if (e && !c.has(iso)) { msgCal('Il ' + gg(iso) + ' è ' + ENTE[e.tipo][1].toLowerCase() + ': vale già per tutti, non serve segnarlo.', 'err'); return; }
+    if (fuoriLavoro(iso) && !c.has(iso)) { const w = dataDi(iso).getUTCDay(); msgCal('Il ' + NOMI_GG[w] + ' non lavori: ferie, permessi e recuperi si segnano solo nei tuoi giorni di lavoro (' + (S.lavoro || [1, 2, 3, 4, 5]).map((x) => NOMI_GG[x]).join(', ') + '). Se sono altri, dillo all\'Amministrazione.', 'err'); return; }
     msgCal(S.cal.gia ? '' : 'Un momento: carico i giorni già segnati…', S.cal.gia ? '' : 'attesa');
     if (S.voce.unGiorno) S.cal.scelti = new Set(c.has(iso) ? [] : [iso]);
     else if (c.has(iso)) c.delete(iso); else c.add(iso);
@@ -606,7 +616,7 @@ $('m-campi').addEventListener('click', (ev) => {
 const val = (id) => ($(id) ? $(id).value : '');
 $('b-salva').addEventListener('click', async () => {
   const base = { voce: S.voce.chiave, tipo: S.scelte.tipo || '', tutta: S.scelte.tutta === true, ore: val('f-ore'), minuti: val('f-minuti'), km: val('f-km'), euro: val('f-euro'), descrizione: val('f-desc'), note: val('f-note'), destinazione: S.scelte.destinazione || '' };
-  const periodi = periodiDaGiorni(S.cal.scelti, unoAUno());
+  const periodi = periodiDaGiorni(S.cal.scelti, unoAUno(), saltabile);
   $('m-errore').textContent = '';
   if (!periodi.length) { $('m-errore').textContent = 'Tocca almeno un giorno sul calendario.'; return; }
   if (S.voce.chiave === 'straordinario' && !base.destinazione) { $('m-errore').textContent = 'Scegli se queste ore vanno in banca ore o le vuoi pagate.'; return; }
@@ -632,6 +642,7 @@ function descrivi(r) {
   const p = [];
   if (r.tipo) p.push(r.tipo);
   if (r.voce === 'ferie' || r.voce === 'permesso') p.push(r.tutta ? 'tutta la giornata' : oreTesto(r.ore, r.minuti));
+  if (r.giorniLavoro !== undefined && r.dal !== r.al) p.push(r.giorniLavoro === 1 ? '1 giorno di lavoro' : r.giorniLavoro + ' giorni di lavoro');
   if (r.voce === 'straordinario' || r.voce === 'recupero') p.push(oreTesto(r.ore, r.minuti));
   if (r.voce === 'straordinario') p.push(r.bancaOre > 0 ? 'in banca ore' : 'pagate in busta');
   if (r.voce === 'km') p.push(r.km + ' km · ' + r.descrizione);
@@ -823,13 +834,13 @@ async function caricaPiano() {
   d.persone.forEach((p) => {
     let n = 0;
     h += '<tr><td class="nome">' + esc(p.nome) + '</td>' + giorni.map((g) => {
-      const f = d.ferie.find((x) => x.utente === p.utente && x.dal <= g && x.al >= g), e = enteDi(d.ente, g), fine = fineSettimana(g);
+      const f = d.ferie.find((x) => x.utente === p.utente && x.dal <= g && x.al >= g), e = enteDi(d.ente, g), fine = fineSettimana(g) || (p.lavoro && p.lavoro.indexOf(dataDi(g).getUTCDay()) < 0);
       if (f && !fine && !e) { if (!f.attesa) n++; return '<td class="' + (f.attesa ? 'fa' : 'fe') + '" title="' + esc((f.attesa ? 'Chieste, in attesa di risposta' : 'Ferie') + (f.codice ? ' · ' + f.codice : '')) + '">' + (f.tutta ? '' : '½') + (f.attesa ? '?' : '') + '</td>'; }
       return '<td class="' + (fine ? 'fine' : '') + '"' + (e ? ' style="background:' + ENTE[e.tipo][0] + '"' : '') + '></td>';
     }).join('') + '<td><b>' + (n || '') + '</b></td></tr>';
   });
   $('pi-griglia').innerHTML = d.persone.length ? h + '</tbody></table>' : '<p class="vuoto">Nessun collega attivo.</p>';
-  $('pi-legenda').innerHTML = '<div class="legenda"><span><i style="background:#e02020"></i>Ferie approvate</span><span><i style="background:#f6b3b3"></i>Ferie chieste, in attesa (?)</span><span><i style="background:#f0f1f3"></i>Sabato e domenica</span>' + vociLegenda(d.ente) + '</div>';
+  $('pi-legenda').innerHTML = '<div class="legenda"><span><i style="background:#e02020"></i>Ferie approvate</span><span><i style="background:#f6b3b3"></i>Ferie chieste, in attesa (?)</span><span><i style="background:#f0f1f3"></i>Sabato, domenica e giorni in cui non lavora</span>' + vociLegenda(d.ente) + '</div>';
 }
 async function caricaPersone() {
   $('pe-righe').innerHTML = '<tr><td colspan="6" class="vuoto">Carico&hellip;</td></tr>';
@@ -837,9 +848,9 @@ async function caricaPersone() {
   S.persone = l;
   $('pe-righe').innerHTML = l.map((p) => {
     const stato = !p.attiva ? 'disattivato' : p.senzaPassword ? 'senza password' : p.bloccata ? 'bloccato per tentativi sbagliati' : p.cambia ? 'password provvisoria' + (p.scade ? ', vale fino al ' + gg(p.scade) : '') : 'attivo';
-    return '<tr><td>' + esc(p.nome) + (p.ruolo === 'amministrazione' ? ' <span class="chiuso">Amministrazione</span>' : p.ruolo === 'direttore' ? ' <span class="chiuso">Direttore</span>' : '') + '</td><td>' + esc(p.utente) + '<br><span class="aiuto">' + (p.email ? esc(p.email) : 'nessuna mail') + '</span></td><td>' + stato + '</td><td>' + esc(p.ultimoAccesso || 'mai') + '</td><td style="white-space:nowrap">' + (p.bancaOre.impostato ? '<b>' + num(p.bancaOre.saldo) + '</b> <span class="aiuto">dal ' + gg(p.bancaOre.dal) + '</span>' : '<span class="aiuto">da scrivere</span>') + '</td><td style="white-space:nowrap">' +
+    return '<tr><td>' + esc(p.nome) + (p.ruolo === 'amministrazione' ? ' <span class="chiuso">Amministrazione</span>' : p.ruolo === 'direttore' ? ' <span class="chiuso">Direttore</span>' : '') + '</td><td>' + esc(p.utente) + '<br><span class="aiuto">' + (p.email ? esc(p.email) : 'nessuna mail') + '<br>' + (p.orario ? 'Orario: ' + ['lun', 'mar', 'mer', 'gio', 'ven', 'sab'].map((x, i) => p.orario[i] ? x + ' ' + num(p.orario[i]) : '').filter(String).join(' · ') : 'orario non letto: lun-ven') + '</span></td><td>' + stato + '</td><td>' + esc(p.ultimoAccesso || 'mai') + '</td><td style="white-space:nowrap">' + (p.bancaOre.impostato ? '<b>' + num(p.bancaOre.saldo) + '</b> <span class="aiuto">dal ' + gg(p.bancaOre.dal) + '</span>' : '<span class="aiuto">da scrivere</span>') + '</td><td style="white-space:nowrap">' +
       '<button class="piccolo secondario" data-vedi="' + esc(p.utente) + '">Vedi il mese</button> <button class="piccolo muto" data-saldo="' + esc(p.utente) + '">Saldo</button> ' +
-      '<button class="piccolo secondario" data-pw="' + esc(p.utente) + '">Nuova password</button> <button class="piccolo muto" data-mail="' + esc(p.utente) + '">Mail</button> ' +
+      '<button class="piccolo secondario" data-pw="' + esc(p.utente) + '">Nuova password</button> <button class="piccolo muto" data-mail="' + esc(p.utente) + '">Mail</button> <button class="piccolo muto" data-orario="' + esc(p.utente) + '">Orario</button> ' +
       (p.utente === S.io.utente ? '' : '<button class="piccolo muto" data-attiva="' + esc(p.utente) + '" data-valore="' + (p.attiva ? '0' : '1') + '">' + (p.attiva ? 'Disattiva' : 'Riattiva') + '</button>') + '</td></tr>';
   }).join('');
 }
@@ -857,7 +868,7 @@ $('b-storico').addEventListener('click', async () => {
   try {
     const r = await server('caricaStorico', S.token, link);
     $('st-esito').innerHTML = '<b>Caricato.</b> ' + r.giorni + ' giorni con un codice, ' + r.mesi + ' righe di mesi, ' + r.persone + ' colleghi; mesi da ' + esc(r.caricati[0]) + ' a ' + esc(r.caricati[r.caricati.length - 1]) + '.'
-      + (r.creati ? ' Creati senza password: ' + r.creati + '.' : '') + (r.saldi ? ' Saldi della banca ore scritti: ' + r.saldi + '.' : '')
+      + (r.creati ? ' Creati senza password: ' + r.creati + '.' : '') + (r.saldi ? ' Saldi della banca ore scritti: ' + r.saldi + '.' : '') + (r.orari ? ' Orari letti dal registro: ' + r.orari + '.' : '')
       + (r.fuoriTabella.length ? '<br>Codici che non sono nella tabella dei codici: <b>' + esc(r.fuoriTabella.join(', ')) + '</b> (si vedono con la scritta «non è nella tabella dei codici»).' : '')
       + (r.saltati.length ? '<br>Non letti: ' + esc(r.saltati.join('; ')) + '.' : '');
     caricaPersone();
@@ -890,6 +901,14 @@ $('pe-righe').addEventListener('click', async (ev) => {
     const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(d.trim());
     if (!m) { avviso('Data non valida: scrivi gg/mm/aaaa.'); return; }
     try { await server('impostaSaldoBancaOre', S.token, sa, o, m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0')); avviso('Saldo salvato.'); caricaPersone(); } catch (e) {}
+    return;
+  }
+  const ora = ev.target.dataset.orario;
+  if (ora) {
+    const p = S.persone.find((x) => x.utente === ora);
+    const o = prompt('Ore di lavoro di ' + p.nome + ' da lunedì a sabato, separate da spazi (0 nei giorni in cui non lavora). Di solito si leggono dal registro quando carichi lo storico, e ricaricandolo tornano quelle del registro.', (p.orario || [8, 8, 8, 8, 8, 0]).map(num).join(' '));
+    if (o === null) return;
+    try { await server('impostaOrario', S.token, ora, o.trim().split(/\s+/)); avviso('Orario salvato.'); caricaPersone(); } catch (err) {}
     return;
   }
   const ml = ev.target.dataset.mail;
