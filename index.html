@@ -571,7 +571,7 @@ function apriModulo(chiave, r) {
   const v = S.catalogo.find((x) => x.chiave === chiave);
   S.voce = v; S.modifica = r; S.scelte = {};
   $('m-titolo').innerHTML = icona(chiave).replace('class="ic"', 'class="ic" style="display:inline-flex;vertical-align:middle;margin-right:8px"') + esc(v.etichetta) + (r ? ' <span class="chiuso">modifica</span>' : '');
-  let h = '';
+  let h = v.spiega ? '<p class="aiuto" style="margin:-6px 0 0">' + esc(v.spiega) + '</p>' : '';
   if (v.tipi.length) {
     h += '<label>' + (chiave === 'permesso' ? 'Che permesso?' : chiave === 'malattia' ? 'Di che assenza si tratta?' : chiave === 'copertura' ? 'Con che cosa la copri?' : 'Che attività?') + '</label><div class="scelte" data-gruppo="tipo">' +
       v.tipi.map((t) => '<button type="button" class="scelta' + (r && r.tipo === t ? ' si' : '') + '" data-valore="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>';
