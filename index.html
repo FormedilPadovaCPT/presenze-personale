@@ -28,6 +28,8 @@ header { background: #fff; border-bottom: 3px solid var(--ar); padding: 10px 16p
 .marchio small { display: block; font-weight: 600; color: var(--gr); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
 .chi { font-size: 14px; text-align: right; }
 .chi button { margin-left: 6px; }
+.chi a.guida { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; padding: 5px 12px 5px 6px; border-radius: 16px; background: var(--ve); color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; vertical-align: middle; }
+.chi a.guida b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #fff; color: var(--ve); font-size: 14px; font-weight: 800; font-family: Georgia, serif; font-style: italic; }
 main { max-width: 760px; margin: 0 auto; padding: 14px; }
 main.largo { max-width: 1240px; }
 .scheda { background: #fff; border: 1px solid var(--riga); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
@@ -141,14 +143,14 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
 .nascosto { display: none !important; }
 .centro { max-width: 420px; margin: 30px auto; }
 .errore-campo { color: var(--err); font-size: 14px; margin-top: 8px; font-weight: 600; }
-@media (max-width: 520px) { .due { grid-template-columns: 1fr; } h1 { font-size: 22px; } .giorno { min-height: 40px; } }
+@media (max-width: 520px) { .due { grid-template-columns: 1fr; } h1 { font-size: 22px; } .giorno { min-height: 40px; } .chi a.guida { padding: 8px; margin-left: 8px; } .chi a.guida .lungo { display: none; } }
 </style>
 <title>Presenze - FORMEDIL PADOVA</title></head>
 <body>
 <div class="prototipo nascosto" id="striscia-prova">PROTOTIPO da provare: i dati sono di prova</div>
 <header>
   <div class="marchio">FORMEDIL PADOVA<small>Presenze del personale</small></div>
-  <div class="chi nascosto" id="chi"><span id="chi-nome"></span><button class="piccolo muto" id="b-esci">Esci</button></div>
+  <div class="chi nascosto" id="chi"><span id="chi-nome"></span><a class="guida" id="b-guida" href="https://formedilpadovacpt.github.io/presenze-personale/come-si-usa/" target="_blank" rel="noopener" title="Come si usa l'app" aria-label="Come si usa l'app"><b>i</b><span class="lungo">Come si usa</span></a><button class="piccolo muto" id="b-esci">Esci</button></div>
 </header>
 <main>
   <section id="v-carico" class="scheda centro">Un momento&hellip;</section>
@@ -477,7 +479,6 @@ $('b-esci').addEventListener('click', async () => { const t = S.token; fineSessi
 // ---------------------------------------------------------------- schede
 const BACHECA = 'https://formedilpadova.netlify.app/';
 // La guida per i colleghi sta accanto alla pagina dei colleghi, sempre all'ultima versione (16/12/2026, chiesta dall'utente).
-const GUIDA = 'https://formedilpadovacpt.github.io/presenze-personale/come-si-usa/';
 // Ultime notizie della bacheca delle RSU, in sola lettura: solo comunicati e avvisi, mai le segnalazioni.
 // La chiave è quella pubblica che la bacheca stessa usa nella sua pagina (sola lettura per chi non è delle RSU).
 const BACHECA_DATI = 'https://xktflrhnmklnrrpcscjk.supabase.co/rest/v1/';
@@ -516,7 +517,6 @@ function disegnaNav() {
   s.push(['password', 'La mia password']);
   // La bacheca è delle RSU e resta un'app a sé: qui solo il collegamento (deciso dall'utente il 16/12/2026).
   $('nav').innerHTML = s.map(([k, t]) => '<button data-scheda="' + k + '">' + t + '</button>').join('') +
-    '<a class="fuori" href="' + GUIDA + '" target="_blank" rel="noopener">Come si usa &#8599;</a>' +
     '<a class="fuori" href="' + BACHECA + '" target="_blank" rel="noopener">Bacheca sindacale &#8599;</a>';
 }
 $('nav').addEventListener('click', (ev) => { const b = ev.target.closest('[data-scheda]'); if (b) { S.vedi = null; apri(b.dataset.scheda); } });
