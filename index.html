@@ -537,7 +537,7 @@ function apriModulo(chiave, r) {
   if (chiave === 'straordinario' || chiave === 'recupero' || chiave === 'permesso') h += '<div class="banca" id="f-saldo">' + (S.banca ? testoSaldo(S.banca) : 'Banca ore: carico il saldo&hellip;') + '</div>';
   if (v.km) h += '<div class="due"><div><label>Chilometri</label><input id="f-km" inputmode="numeric" value="' + (r ? r.km : '') + '" placeholder="45"></div><div><label>Da dove a dove?</label><input id="f-desc" value="' + esc(r ? r.descrizione : '') + '" placeholder="Padova - Stanghella e ritorno"></div></div>';
   if (v.euro) h += '<div class="due"><div><label>Importo in euro</label><input id="f-euro" inputmode="decimal" value="' + (r ? String(r.euro).replace('.', ',') : '') + '" placeholder="12,50"></div><div><label>Che spesa?</label><input id="f-desc" value="' + esc(r ? r.descrizione : '') + '" placeholder="parcheggio"></div></div><p class="aiuto">Lo scontrino si consegna all\'Amministrazione.</p>';
-  if (chiave === 'malattia') h += '<p class="aiuto">Bastano i giorni: il motivo non si scrive.</p>';
+  if (chiave === 'malattia') h += '<p class="aiuto">Bastano i giorni: il motivo non si scrive.</p><label>Numero di protocollo del certificato <span class="aiuto">se ce l\'hai già</span></label><input id="f-certificato" autocomplete="off" inputmode="text" maxlength="40" value="' + esc(r ? r.certificato || '' : '') + '" placeholder="il numero che ti dà il medico"><p class="aiuto">Con questo numero l\'Amministrazione ritrova il certificato. Se il medico non te l\'ha ancora dato, comunica adesso i giorni e aggiungilo dopo con «Modifica».</p>';
   h += '<label>Note per l\'Amministrazione <span class="aiuto">se serve</span></label><textarea id="f-note">' + esc(r ? r.note : '') + '</textarea>';
   $('m-campi').innerHTML = h;
   S.cal = { mese: r ? r.dal.slice(0, 7) : S.mese, scelti: new Set(r ? giorniTra(r.dal, r.al) : []), gia: null };
@@ -673,7 +673,7 @@ $('m-campi').addEventListener('click', (ev) => {
 });
 const val = (id) => ($(id) ? $(id).value : '');
 $('b-salva').addEventListener('click', async () => {
-  const base = { voce: S.voce.chiave, tipo: S.scelte.tipo || '', tutta: S.scelte.tutta === true, ore: val('f-ore'), minuti: val('f-minuti'), dalle: val('f-dalle'), alle: val('f-alle'), km: val('f-km'), euro: val('f-euro'), descrizione: val('f-desc'), note: val('f-note'), destinazione: S.scelte.destinazione || '' };
+  const base = { voce: S.voce.chiave, tipo: S.scelte.tipo || '', tutta: S.scelte.tutta === true, ore: val('f-ore'), minuti: val('f-minuti'), dalle: val('f-dalle'), alle: val('f-alle'), km: val('f-km'), euro: val('f-euro'), descrizione: val('f-desc'), note: val('f-note'), certificato: val('f-certificato'), destinazione: S.scelte.destinazione || '' };
   const periodi = periodiDaGiorni(S.cal.scelti, unoAUno(), saltabile);
   $('m-errore').textContent = '';
   if (!periodi.length) { $('m-errore').textContent = 'Tocca almeno un giorno sul calendario.'; return; }
@@ -705,6 +705,7 @@ function descrivi(r) {
   if (r.voce === 'straordinario') p.push(oreTesto(r.ore, r.minuti));
   if (r.voce === 'recupero') p.push(fascia + oreTesto(r.ore, r.minuti));
   if (r.voce === 'straordinario') p.push(r.bancaOre > 0 ? 'in banca ore' : 'pagate in busta');
+  if (r.voce === 'malattia') p.push(r.certificato ? 'certificato n. ' + r.certificato : 'numero del certificato da aggiungere');
   if (r.voce === 'km') p.push(r.km + ' km · ' + r.descrizione);
   if (r.voce === 'spese') p.push(euro(r.euro) + ' · ' + r.descrizione);
   return p.join(' · ');
