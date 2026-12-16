@@ -251,11 +251,12 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
       <div class="scheda nascosto" id="or-pannello">
         <h2 id="or-titolo">Orario</h2>
         <div id="or-storia"></div>
-        <p class="aiuto">In ogni giorno scrivi le ore (8 oppure 7,5) o, meglio, le fasce con la pausa (8:00-12:00, 13:00-17:00): con le fasce l'app conta giusto un permesso «dalle-alle» che passa dalla pausa pranzo, senza le fasce quel permesso si segna solo in ore e minuti. Lascia vuoto il giorno in cui non lavora. L'orario vale dalla data che scrivi; quello di prima resta per i giorni prima. Con la stessa data correggi quello già scritto.</p>
+        <p class="aiuto">In ogni giorno scrivi le ore (8 oppure 7,5) o le fasce (8:00-12:00, 13:00-17:00). Sotto, la pausa pranzo: con quella l'app toglie da sola la pausa da un permesso «dalle-alle» che la attraversa. Un giorno di 6 ore o meno si conta senza pausa. Lascia vuoto il giorno in cui non lavora. L'orario vale dalla data che scrivi; quello di prima resta per i giorni prima. Con la stessa data correggi quello già scritto.</p>
         <label>Vale dal</label><input type="date" id="or-dal" style="max-width:220px">
         <div id="or-a" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:8px"></div>
         <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:normal"><input type="checkbox" id="or-alterna" style="width:auto"> Due settimane che si alternano (la settimana della data «Vale dal» è la prima)</label>
         <div id="or-b" class="nascosto" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:8px"></div>
+        <label style="margin-top:12px">Pausa pranzo <span class="aiuto">dalle-alle, vale nei giorni scritti in ore che sono più di 6</span></label><input id="or-pausa" autocomplete="off" placeholder="12:30-13:00" style="max-width:220px">
         <label style="margin-top:12px">Da dove viene</label><input id="or-fonte" autocomplete="off" placeholder="per esempio: comunicato dal collega il 17/12/2026">
         <div class="errore-campo" id="or-errore"></div>
         <div class="azioni" style="margin-top:10px"><button id="or-salva">Salva l'orario</button> <button class="muto" id="or-chiudi">Chiudi</button></div>
@@ -469,7 +470,7 @@ function apri(k) {
   if (k === 'password') { $('cambio-perche').textContent = 'Per cambiare la tua password.'; return vista('cambio'); }
   document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('attiva', b.dataset.scheda === k));
   ['segnala', 'mese', 'richieste', 'decidere', 'tutte', 'piano', 'persone'].forEach((x) => $('t-' + x).classList.toggle('nascosto', x !== k));
-  document.querySelector('main').classList.toggle('largo', k === 'piano' || k === 'tutte');
+  document.querySelector('main').classList.toggle('largo', k === 'piano' || k === 'tutte' || k === 'persone' || k === 'decidere');
   if (k === 'segnala') { S.modifica = null; mostraScelta(); }
   if (k === 'mese') caricaMese();
   if (k === 'richieste') caricaRichieste();
@@ -578,14 +579,20 @@ function orarioIl(lista, iso) {
   return sett[g - 1];
 }
 function hhmm(m) { return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); }
-/** Un permesso dalle-alle: i minuti che cadono nelle fasce del giorno, la pausa fra due fasce no. */
+/** Un permesso dalle-alle, come contoFascia_ del server: dentro le fasce, oppure tolta la pausa pranzo della persona. */
 function contoFascia(o, a, b) {
   if (!o) return { errore: "per quel giorno il tuo orario non è ancora scritto nell'app" };
-  if (!o.fasce) return { errore: "nel tuo orario di quel giorno ci sono solo le ore, non a che ora cominci e fai pausa: per ora segna ore e minuti" };
-  const inizio = o.fasce[0][0], fine = o.fasce[o.fasce.length - 1][1];
-  if (a < inizio || b > fine) return { errore: 'la parte ' + (a < inizio ? 'prima delle ' + hhmm(inizio) : 'dopo le ' + hhmm(fine)) + ' è fuori dal tuo orario' };
-  const min = o.fasce.reduce((t, f) => t + Math.max(0, Math.min(b, f[1]) - Math.max(a, f[0])), 0);
-  if (!min) return { errore: 'in quelle ore sei in pausa, non serve un permesso' };
+  const dentro = (f) => Math.max(0, Math.min(b, f[1]) - Math.max(a, f[0]));
+  let min;
+  if (o.fasce) {
+    const inizio = o.fasce[0][0], fine = o.fasce[o.fasce.length - 1][1];
+    if (a < inizio || b > fine) return { errore: 'la parte ' + (a < inizio ? 'prima delle ' + hhmm(inizio) : 'dopo le ' + hhmm(fine)) + ' è fuori dal tuo orario' };
+    min = o.fasce.reduce((t, f) => t + dentro(f), 0);
+  } else if (o.pausa) min = b - a - dentro(o.pausa);
+  else if (o.min > 360) return { errore: "quel giorno lavori più di 6 ore e nel tuo orario non c'è la pausa pranzo: per ora segna ore e minuti" };
+  else min = b - a;
+  if (min <= 0) return { errore: 'in quelle ore sei in pausa, non serve un permesso' };
+  if (min > o.min) return { errore: 'è più del tuo orario di quel giorno: scegli «Sì, tutta la giornata»' };
   return { min: min, pausa: b - a - min };
 }
 function testoGiorno(g) { return !g || !g.min ? '' : g.fasce ? g.fasce.map((f) => hhmm(f[0]) + '-' + hhmm(f[1])).join(', ') : num(g.min / 60); }
@@ -944,6 +951,7 @@ function apriOrario(u) {
   $('or-b').innerHTML = campiGiorni('or-b', ult && ult.b);
   $('or-alterna').checked = !!(ult && ult.b);
   $('or-b').classList.toggle('nascosto', !$('or-alterna').checked);
+  $('or-pausa').value = ult ? ult.pausa || '' : '12:30-13:00';
   $('or-fonte').value = ''; $('or-errore').textContent = '';
   $('or-pannello').classList.remove('nascosto');
   $('or-pannello').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -957,7 +965,7 @@ $('or-salva').addEventListener('click', async () => {
   if (!val('or-dal')) { $('or-errore').textContent = 'Scrivi da che giorno vale.'; return; }
   b.disabled = true;
   try {
-    await server('impostaOrario', S.token, u, { dal: val('or-dal'), giorni: giorni, b: sb, fonte: val('or-fonte') });
+    await server('impostaOrario', S.token, u, { dal: val('or-dal'), giorni: giorni, b: sb, pausa: val('or-pausa'), fonte: val('or-fonte') });
     avviso('Orario salvato.');
     await caricaPersone();
     apriOrario(u);
