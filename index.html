@@ -127,6 +127,17 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
 .decidi input { flex: 1 1 220px; width: auto; padding: 7px 9px; }
 .conta { display: inline-block; background: var(--ar); color: #fff; border-radius: 10px; padding: 0 7px; margin-left: 6px; font-size: 13px; }
 .schede-nav button.attiva .conta { background: #fff; color: var(--ar); }
+.chi-giorno { display: grid; grid-template-columns: 110px 1fr; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--riga); align-items: start; }
+.chi-giorno .data { font-weight: 700; color: #333; text-transform: capitalize; }
+.chi-giorno.oggi .data { color: var(--ar); }
+.persona-fuori { display: inline-block; border-radius: 14px; padding: 2px 10px; margin: 0 4px 4px 0; font-size: 14px; background: #fbe7e5; color: #8a1212; }
+.persona-fuori.parte { background: #fff1cc; color: #8a5a00; }
+.persona-fuori.fuori { background: #ece4f7; color: #5b3a8a; }
+.persona-fuori.attesa { outline: 1px dashed currentColor; opacity: .85; }
+.copertura { font-size: 14px; margin-top: 6px; background: #f5f6f7; border-radius: 8px; padding: 6px 10px; }
+.tetto { color: #b3261e; font-weight: 700; }
+.riep td, .riep th { white-space: nowrap; }
+.riep td.n { text-align: right; }
 .nascosto { display: none !important; }
 .centro { max-width: 420px; margin: 30px auto; }
 .errore-campo { color: var(--err); font-size: 14px; margin-top: 8px; font-weight: 600; }
@@ -177,6 +188,7 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
 
     <div id="t-segnala">
       <p class="vedi nascosto" id="nuove" style="margin:0 0 12px"></p>
+      <p class="vedi nascosto" id="da-consegnare" style="margin:0 0 12px"></p>
       <div class="scheda" id="s-scegli">
         <h2>Che cosa vuoi segnare?</h2>
         <div class="voci" id="voci"></div>
@@ -195,7 +207,9 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
       <div class="scheda">
         <div class="mese-nav"><button class="piccolo muto" data-sposta="-1">&lsaquo;</button><b id="mm-titolo"></b><button class="piccolo muto" data-sposta="1">&rsaquo;</button></div>
         <div id="mm-chiuso"></div>
+        <div id="mm-consegna"></div>
         <div id="mm-banca"></div>
+        <div id="mm-ferie"></div>
         <div class="numeri" id="mm-numeri"></div>
         <div class="calendario" id="mm-cal"></div>
         <div id="mm-legenda"></div>
@@ -227,7 +241,15 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
           <div><label>Mese</label><div class="azioni" style="margin-top:0"><button class="secondario" id="b-chiudi-mese"></button><a id="ad-foglio" target="_blank" class="aiuto" style="align-self:center">Apri il foglio</a></div></div>
         </div>
         <p class="aiuto" id="ad-stato"></p>
+        <p class="aiuto" id="ad-consegne"></p>
         <div style="overflow-x:auto"><table><thead><tr><th>Persona</th><th>Dal</th><th>Al</th><th>Codice</th><th>Che cosa</th><th>Stato</th><th>Altro</th></tr></thead><tbody id="ad-righe"></tbody></table></div>
+      </div>
+      <div class="scheda">
+        <h2>Riepilogo del mese per il consulente</h2>
+        <p class="aiuto">Una riga per collega con quello che serve per le paghe: ferie, permessi per tipo, malattia, straordinari pagati e in banca ore, recuperi, uscite, chilometri e spese, e il saldo della banca ore a fine mese. Contano le richieste approvate e le malattie comunicate; quelle che aspettano la risposta si contano a parte. Il file per Excel si apre con un doppio clic.</p>
+        <div class="azioni" style="margin-top:0"><button class="secondario" id="b-riep">Prepara il riepilogo di <span id="riep-mese"></span></button><button class="muto nascosto" id="b-riep-csv">Scarica per Excel</button></div>
+        <p class="aiuto" id="riep-stato"></p>
+        <div style="overflow-x:auto" id="riep-tabella"></div>
       </div>
     </div>
 
@@ -240,13 +262,21 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
       </div>
     </div>
 
+    <div id="t-chi" class="nascosto">
+      <div class="scheda">
+        <div class="mese-nav"><button class="piccolo muto" data-sposta-chi="-14">&lsaquo;</button><b id="ch-titolo"></b><button class="piccolo muto" data-sposta-chi="14">&rsaquo;</button></div>
+        <p class="aiuto" id="ch-aiuto"></p>
+        <div id="ch-elenco"></div>
+      </div>
+    </div>
+
     <div id="t-persone" class="nascosto">
       <div class="scheda">
         <h2>Colleghi con l'accesso</h2>
-        <p class="aiuto">Chi è «senza password» non può entrare. Con il pulsante qui sotto gli dai una password provvisoria uguale per tutti: al primo accesso la cambia, e dopo 15 giorni non vale più.</p>
-        <div class="azioni" style="margin:6px 0 10px"><button class="secondario" id="b-pw-tutti">Password provvisoria a chi non ce l'ha</button></div>
+        <p class="aiuto" id="pe-aiuto-pw">Chi è «senza password» non può entrare. Con il pulsante qui sotto gli dai una password provvisoria uguale per tutti: al primo accesso la cambia, e dopo 15 giorni non vale più.</p>
+        <div class="azioni" style="margin:6px 0 10px" id="pe-pw-tutti-riga"><button class="secondario" id="b-pw-tutti">Password provvisoria a chi non ce l'ha</button></div>
         <p class="aiuto" id="pe-senza-orario"></p>
-        <div style="overflow-x:auto"><table><thead><tr><th>Nome</th><th>Nome utente, mail e orario</th><th>Stato</th><th>Ultimo accesso</th><th>Banca ore</th><th></th></tr></thead><tbody id="pe-righe"></tbody></table></div>
+        <div style="overflow-x:auto"><table><thead><tr><th>Nome</th><th>Nome utente, mail e orario</th><th>Stato</th><th>Ultimo accesso</th><th>Banca ore</th><th>Ferie e permessi</th><th></th></tr></thead><tbody id="pe-righe"></tbody></table></div>
       </div>
       <div class="scheda nascosto" id="or-pannello">
         <h2 id="or-titolo">Orario</h2>
@@ -260,6 +290,16 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
         <label style="margin-top:12px">Da dove viene</label><input id="or-fonte" autocomplete="off" placeholder="per esempio: comunicato dal collega il 17/12/2026">
         <div class="errore-campo" id="or-errore"></div>
         <div class="azioni" style="margin-top:10px"><button id="or-salva">Salva l'orario</button> <button class="muto" id="or-chiudi">Chiudi</button></div>
+      </div>
+      <div class="scheda nascosto" id="sp-pannello">
+        <h2 id="sp-titolo">Ferie e permessi</h2>
+        <p class="aiuto">In ore, dalla busta paga: per l'anno, le ore che maturano e quelle rimaste dall'anno prima. Con queste l'app dice a ogni collega, in «Il mio mese», quante ore di ferie e di permessi gli restano: toglie le ferie e i permessi normali approvati, quelli del registro e le chiusure della scuola. Ex festività e ROL insieme fanno il monte dei permessi. Con lo stesso anno correggi quello già scritto.</p>
+        <label>Anno</label><input id="sp-anno" inputmode="numeric" autocomplete="off" style="max-width:140px">
+        <div id="sp-campi" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:8px"></div>
+        <label style="margin-top:12px">Da dove viene</label><input id="sp-fonte" autocomplete="off" placeholder="per esempio: busta paga di dicembre 2026">
+        <div id="sp-gia" class="aiuto" style="margin-top:8px"></div>
+        <div class="errore-campo" id="sp-errore"></div>
+        <div class="azioni" style="margin-top:10px"><button id="sp-salva">Salva</button> <button class="muto" id="sp-chiudi">Chiudi</button></div>
       </div>
       <div class="scheda">
         <h2>Storico dal registro in Excel</h2>
@@ -364,7 +404,7 @@ async function avvio() {
   S.mese = oggiMese(); S.meseAdm = oggiMese();
   try {
     const st = await chiama('statoIniziale');
-    S.catalogo = st.catalogo;
+    S.catalogo = st.catalogo; S.tetto = st.tettoBancaOre || 0;
     $('striscia-prova').classList.toggle('nascosto', !st.prototipo);
     disegnaVoci();
     if (st.serveAmministratore) return vista('primo');
@@ -385,6 +425,14 @@ function dentro() {
   vista('app');
   apri('segnala');
   svuotaMesi(); datiMese(oggiMese()).catch(() => {});
+  // Il mese prima non ancora consegnato: si ricorda subito, finché non lo si consegna o l'Amministrazione non lo chiude.
+  $('da-consegnare').classList.add('nascosto');
+  const prec = spostaMese(oggiMese(), -1);
+  datiMese(prec).then((d) => {
+    if (!d.consegna || d.consegna.consegnato || !d.consegna.chiedi) return;
+    $('da-consegnare').innerHTML = '<span>Non hai ancora consegnato <b>' + esc(nomeMese(prec)) + '</b>: se hai segnato tutto, consegnalo, così l\'Amministrazione sa che hai finito.</span><button class="piccolo secondario" data-mese="' + prec + '">Apri il mese</button>';
+    $('da-consegnare').classList.remove('nascosto');
+  }).catch(() => {});
   if (decide()) chiama('daDecidere', S.token).then((d) => contaDecidere(d.righe.length)).catch(() => {});
   // Le risposte arrivate dall'ultima volta che si è entrati, dette subito.
   $('nuove').classList.add('nascosto');
@@ -398,6 +446,7 @@ function dentro() {
     }).catch(() => {});
   }
 }
+$('da-consegnare').addEventListener('click', (ev) => { if (ev.target.dataset.mese) { $('da-consegnare').classList.add('nascosto'); S.vedi = null; S.mese = ev.target.dataset.mese; apri('mese'); } });
 $('nuove').addEventListener('click', (ev) => { if (ev.target.dataset.vai) { $('nuove').classList.add('nascosto'); apri('richieste'); } });
 function contaDecidere(n) { const c = $('conta-dec'); if (c) { c.textContent = n || ''; c.classList.toggle('nascosto', !n); } }
 $('f-accesso').addEventListener('submit', async (ev) => {
@@ -458,8 +507,9 @@ async function mostraNotizie() {
 function disegnaNav() {
   const s = [['segnala', 'Segnala'], ['mese', 'Il mio mese'], ['richieste', 'Le mie richieste']];
   if (decide()) s.push(['decidere', 'Da decidere<span class="conta nascosto" id="conta-dec"></span>']);
-  if (S.io.ruolo === 'amministrazione') s.push(['tutte', 'Tutte le segnalazioni'], ['piano', 'Piano ferie'], ['persone', 'Colleghi']);
-  else s.push(['piano', 'Piano ferie']);
+  if (S.io.ruolo === 'amministrazione') s.push(['tutte', 'Tutte le segnalazioni']);
+  s.push(['piano', 'Piano ferie'], ['chi', "Chi c'è"]);
+  if (S.io.ruolo === 'amministrazione') s.push(['persone', 'Colleghi']);
   s.push(['password', 'La mia password']);
   // La bacheca è delle RSU e resta un'app a sé: qui solo il collegamento (deciso dall'utente il 16/12/2026).
   $('nav').innerHTML = s.map(([k, t]) => '<button data-scheda="' + k + '">' + t + '</button>').join('') +
@@ -469,7 +519,7 @@ $('nav').addEventListener('click', (ev) => { const b = ev.target.closest('[data-
 function apri(k) {
   if (k === 'password') { $('cambio-perche').textContent = 'Per cambiare la tua password.'; return vista('cambio'); }
   document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('attiva', b.dataset.scheda === k));
-  ['segnala', 'mese', 'richieste', 'decidere', 'tutte', 'piano', 'persone'].forEach((x) => $('t-' + x).classList.toggle('nascosto', x !== k));
+  ['segnala', 'mese', 'richieste', 'decidere', 'tutte', 'piano', 'chi', 'persone'].forEach((x) => $('t-' + x).classList.toggle('nascosto', x !== k));
   document.querySelector('main').classList.toggle('largo', k === 'piano' || k === 'tutte' || k === 'persone' || k === 'decidere');
   if (k === 'segnala') { S.modifica = null; mostraScelta(); }
   if (k === 'mese') caricaMese();
@@ -477,6 +527,7 @@ function apri(k) {
   if (k === 'decidere') caricaDecidere();
   if (k === 'tutte') caricaTutte();
   if (k === 'piano') caricaPiano();
+  if (k === 'chi') caricaChi();
   if (k === 'persone') caricaPersone();
 }
 
@@ -536,6 +587,7 @@ function apriModulo(chiave, r) {
     h += '<label>Queste ore come le vuoi?</label><div class="scelte" data-gruppo="destinazione"><button type="button" class="scelta' + (dest === 'banca' ? ' si' : '') + '" data-valore="banca">In banca ore: le recupero più avanti</button><button type="button" class="scelta' + (dest === 'pagato' ? ' si' : '') + '" data-valore="pagato">Pagate in busta</button></div>';
   }
   if (chiave === 'straordinario' || chiave === 'recupero' || chiave === 'permesso') h += '<div class="banca" id="f-saldo">' + (S.banca ? testoSaldo(S.banca) : 'Banca ore: carico il saldo&hellip;') + '</div>';
+  if (chiave === 'straordinario' && S.tetto) h += '<p class="aiuto" style="margin-top:-2px">Tetto della banca ore: ' + S.tetto + ' ore di saldo; oltre, le ore si pagano. La regola va ancora confermata dal Direttore: per ora l\'app avvisa e basta.</p>';
   if (v.km) h += '<div class="due"><div><label>Chilometri</label><input id="f-km" inputmode="numeric" value="' + (r ? r.km : '') + '" placeholder="45"></div><div><label>Da dove a dove?</label><input id="f-desc" value="' + esc(r ? r.descrizione : '') + '" placeholder="Padova - Stanghella e ritorno"></div></div>';
   if (v.euro) h += '<div class="due"><div><label>Importo in euro</label><input id="f-euro" inputmode="decimal" value="' + (r ? String(r.euro).replace('.', ',') : '') + '" placeholder="12,50"></div><div><label>Che spesa?</label><input id="f-desc" value="' + esc(r ? r.descrizione : '') + '" placeholder="parcheggio"></div></div><p class="aiuto">Lo scontrino si consegna all\'Amministrazione.</p>';
   if (chiave === 'malattia') h += '<p class="aiuto">Bastano i giorni: il motivo non si scrive.</p><label>Numero di protocollo del certificato <span class="aiuto">se ce l\'hai già</span></label><input id="f-certificato" autocomplete="off" inputmode="text" maxlength="40" value="' + esc(r ? r.certificato || '' : '') + '" placeholder="il numero che ti dà il medico"><p class="aiuto">Con questo numero l\'Amministrazione ritrova il certificato. Se il medico non te l\'ha ancora dato, comunica adesso i giorni e aggiungilo dopo con «Modifica».</p>';
@@ -692,9 +744,12 @@ $('b-salva').addEventListener('click', async () => {
     if (S.modifica) r = await server('salvaSegnalazione', S.token, Object.assign({}, base, periodi[0], { id: S.modifica.id }));
     else if (periodi.length === 1) r = await server('salvaSegnalazione', S.token, Object.assign({}, base, periodi[0]));
     else r = await server('salvaSegnalazioni', S.token, periodi.map((p) => Object.assign({}, base, p)));
+    const b0 = S.banca, nuove = (Number(base.ore || 0) + Number(base.minuti || 0) / 60) * periodi.length;
+    const oltre = S.voce.chiave === 'straordinario' && base.destinazione === 'banca' && !S.modifica && S.tetto && b0 && b0.impostato ? Math.round((b0.saldo + Math.max(0, b0.inAttesa || 0) + nuove) * 100) / 100 : 0;
+    const avv = (testo) => avviso(oltre > S.tetto ? testo + ' Attenzione: con queste ore la banca ore arriva a ' + num(oltre) + ', oltre il tetto di ' + S.tetto + ': l\'Amministrazione ti dirà se vanno pagate.' : testo);
     svuotaMesi();
     const st = r && r.stato, chi = S.io.ruolo === 'amministrazione' ? 'al Direttore' : 'all\'Amministrazione';
-    avviso(st === 'comunicata' ? (S.modifica ? 'Modifica inviata ' : 'Fatto: comunicazione inviata ') + chi + '.'
+    avv(st === 'comunicata' ? (S.modifica ? 'Modifica inviata ' : 'Fatto: comunicazione inviata ') + chi + '.'
       : st === 'approvata' ? (S.modifica ? 'Modifica salvata.' : 'Fatto: segnato.')
       : (S.modifica ? 'Modifica inviata ' + chi : periodi.length > 1 ? 'Fatto: ' + periodi.length + ' richieste inviate ' + chi : 'Fatto: richiesta inviata ' + chi) + '. La risposta la trovi in «Le mie richieste».');
     S.mese = periodi[0].dal.slice(0, 7); S.modifica = null; apri('mese');
@@ -744,6 +799,8 @@ async function caricaMese() {
   $('mm-chiuso').innerHTML = (d.chi.altro ? '<p class="vedi"><span>Stai guardando il mese di <b>' + esc(d.chi.nome) + '</b>, in sola lettura.</span><button class="piccolo secondario" data-torna="1">Torna al mio mese</button></p>' : '') +
     (d.chiuso ? '<p><span class="chiuso">Mese chiuso dall\'Amministrazione</span> Per cambiare qualcosa chiedi a lei.</p>' : '');
   $('mm-banca').innerHTML = '<div class="banca">' + testoSaldo(d.bancaOre) + '</div>';
+  $('mm-ferie').innerHTML = testoFerie(d.ferie);
+  $('mm-consegna').innerHTML = testoConsegna(d);
   const t = d.riepilogo, n = [];
   n.push('<span class="numero"><b>' + t.segnalazioni + '</b> segnalazioni</span>');
   if (t.orePermesso) n.push('<span class="numero"><b>' + String(t.orePermesso).replace('.', ',') + '</b> ore di permesso</span>');
@@ -755,6 +812,44 @@ async function caricaMese() {
   disegnaCalendario(d.righe, d.ente, d.storico.giorni);
   $('mm-elenco').innerHTML = ((d.righe.length || !d.storico.giorni.length) ? (d.righe.length ? d.righe.map((r) => rigaSeg(r)).join('') : '<p class="vuoto">Niente segnato in questo mese.</p>') : '') + disegnaStorico(d.storico);
   S.righeMese = d.righe;
+}
+/** La consegna del mese: «Ho finito» quando si può, oppure quando è stato consegnato. */
+function testoConsegna(d) {
+  const c = d.consegna, n = esc(nomeMese(d.mese));
+  if (!c) return '';
+  if (c.consegnato) return '<p class="vedi" style="background:#e3f3e7;border-color:#b7dcc0;margin-bottom:10px"><span>' + (d.chi.altro ? 'Ha consegnato ' : 'Hai consegnato ') + n + ' il ' + esc(c.consegnato) + (c.cambiatoDopo ? ': <b>dopo ' + (d.chi.altro ? 'ha' : 'hai') + ' cambiato qualcosa</b>' + (d.chi.altro ? '' : ", e l'Amministrazione lo vede") : '') + '.</span>' + (d.chi.altro || d.chiuso ? '' : '<button class="piccolo muto" data-consegna="0">Ritira la consegna</button>') + '</p>';
+  if (d.chi.altro) return c.chiedi ? '<p class="aiuto">Non ha ancora consegnato ' + n + '.</p>' : '';
+  if (!c.chiedi) return '';
+  return '<p class="vedi" style="margin-bottom:10px"><span>Quando hai segnato tutto quello che serve di <b>' + n + '</b>, consegna il mese: l\'Amministrazione sa che hai finito e può fare i conti per le paghe. Se poi ti accorgi di qualcosa, puoi ancora aggiungerlo.</span><button class="piccolo" data-consegna="1">Ho finito: consegno ' + n + '</button></p>';
+}
+$('mm-consegna').addEventListener('click', async (ev) => {
+  const v = ev.target.dataset.consegna; if (v === undefined) return;
+  if (v === '0' && !confirm('Ritirare la consegna di ' + nomeMese(S.mese) + '? L\'Amministrazione vedrà che non hai ancora finito.')) return;
+  ev.target.disabled = true;
+  try { await server('consegnaMese', S.token, S.mese, v === '1'); svuotaMesi(); avviso(v === '1' ? 'Mese consegnato: grazie.' : 'Consegna ritirata.'); if (v === '1') $('da-consegnare').classList.add('nascosto'); caricaMese(); } catch (e) { ev.target.disabled = false; }
+});
+/** Per l'Amministrazione: chi ha consegnato il mese e chi manca. */
+function testoConsegne(c) {
+  if (!c || !c.length) return '';
+  const fatti = c.filter((x) => x.consegnato), mancano = c.filter((x) => !x.consegnato), dopo = fatti.filter((x) => x.cambiatoDopo);
+  return (mancano.length ? '<b>Hanno consegnato il mese ' + fatti.length + ' su ' + c.length + '.</b> Mancano: ' + mancano.map((x) => esc(x.nome) + (x.senzaAccesso ? ' (non ha ancora l\'accesso)' : '')).join(', ') + '.'
+    : '<b>Tutti hanno consegnato il mese</b>: puoi fare i conti e chiuderlo.') +
+    (dopo.length ? ' <b>Hanno cambiato qualcosa dopo la consegna:</b> ' + dopo.map((x) => esc(x.nome) + ' (consegnato il ' + esc(x.consegnato) + ')').join(', ') + '.' : '');
+}
+/** «28 ore (circa 3,5 giorni)»: i giorni sono un aiuto, col giorno medio del suo orario. */
+function oreGiorni(ore, f) { return num(ore) + ' ore' + (f.mediaGiorno ? ' <span class="aiuto">(circa ' + num(Math.round(ore / (f.mediaGiorno / 60) * 2) / 2) + ' giorni)</span>' : ''); }
+/** Ferie e permessi dell'anno: quanto resta, se l'Amministrazione ha scritto le spettanze; altrimenti quanto è stato usato. */
+function testoFerie(f) {
+  if (!f || (!f.scritte && !f.ferie.usate && !f.ferie.inAttesa && !f.permessi.usate && !f.permessi.inAttesa)) return '';
+  const riga = (nome, x) => nome + ' ' + f.anno + ': ' + (x.restano !== undefined
+    ? 'restano <b>' + oreGiorni(x.restano, f) + '</b> <span class="aiuto">(' + num(x.spettanti) + ' dell\'anno + ' + num(x.residuo) + ' dall\'anno prima − ' + num(x.usate) + ' usate)</span>'
+    : 'usate <b>' + num(x.usate) + ' ore</b>') + (x.inAttesa ? ' <span class="aiuto">· in attesa di risposta: ' + num(x.inAttesa) + ' ore</span>' : '');
+  const n = [];
+  if (f.ferie.chiusure) n.push('nelle ferie usate ci sono ' + num(f.ferie.chiusure) + ' ore di chiusura della scuola, anche quelle già fissate più avanti nell\'anno');
+  if (f.chiusureBancaOre) n.push((f.chiusureBancaOre === 1 ? '1 giorno' : f.chiusureBancaOre + ' giorni') + ' di chiusura coperti con banca ore o ferie dell\'anno prima: qui non sono contati');
+  if (f.senzaOre) n.push((f.senzaOre === 1 ? '1 giorno' : f.senzaOre + ' giorni') + ' senza orario scritto: non sono contati');
+  n.push(f.scritte ? 'i permessi scalano da ex festività e ROL insieme: da quale dei due lo sa l\'Amministrazione' : 'le ore spettanti non sono ancora scritte dall\'Amministrazione');
+  return '<div class="banca" style="background:#fff4ec;border-color:#f3c6a8">' + riga('Ferie', f.ferie) + '<br>' + riga('Permessi (ex festività e ROL)', f.permessi) + '<div class="aiuto" style="margin-top:4px">' + esc(n.join('; ')) + '.</div></div>';
 }
 function disegnaStorico(st) {
   const g = st.giorni, m = st.mese;
@@ -830,11 +925,20 @@ async function caricaDecidere() {
     ' A ogni richiesta nuova arriva una mail a ' + (S.io.ruolo === 'direttore' ? 'direzione@formedilpadova.it' : 'amministrazione@formedilpadova.it') + '; quando rispondi, la mail va al collega se in &laquo;Colleghi&raquo; c\'è la sua.' +
     (n ? '<br><b>' + (n === 1 ? 'Una richiesta dell\'Amministrazione aspetta' : n + ' richieste dell\'Amministrazione aspettano') + ' il Direttore, che non ha ancora l\'accesso:</b> crealo in &laquo;Colleghi&raquo; col ruolo Direttore.' : '') +
     (d.avvisoFallito ? '<br><b>Una mail di avviso non è partita</b> (' + esc(d.avvisoFallito.quando) + ': ' + esc(d.avvisoFallito.dettaglio) + '). Le richieste sono comunque qui: dillo a Renato.' : '');
-  $('de-elenco').innerHTML = d.righe.length ? d.righe.map((r) => rigaSeg(r, { nome: r.nome, pulsanti: false, sotto:
+  $('de-elenco').innerHTML = d.righe.length ? d.righe.map((r) => rigaSeg(r, { nome: r.nome, pulsanti: false, sotto: infoDecidere(r) +
     '<div class="decidi"><input maxlength="500" data-risp="' + esc(r.id) + '" placeholder="' + (r.stato === 'comunicata' ? 'Nota per il collega (se serve)' : 'Risposta per il collega (serve se non approvi)') + '">' +
     (r.stato === 'comunicata' ? '<button class="piccolo" data-esito="vista" data-id="' + esc(r.id) + '">Vista</button>'
       : '<button class="piccolo" data-esito="approvata" data-id="' + esc(r.id) + '">Approva</button><button class="piccolo muto" data-esito="respinta" data-id="' + esc(r.id) + '">Non approvare</button>') + '</div>' })).join('')
     : '<p class="vuoto">Nessuna richiesta da decidere.</p>';
+}
+/** Sotto ogni richiesta: chi altro è fuori in quei giorni (senza il motivo) e la banca ore dopo l'approvazione. */
+function infoDecidere(r) {
+  const h = [];
+  if (r.giaFuori) h.push(r.giaFuori.length ? 'In quei giorni sono già fuori: ' + r.giaFuori.map((x) => esc(x.nome) + ' (' + (x.giorni === 1 ? '1 giorno' : x.giorni + ' giorni') + (x.fuori ? ', fuori sede' : x.parte ? ', in parte' : '') + (x.attesa ? ', ancora da decidere' : '') + ')').join(', ') + '.' : 'In quei giorni non risulta fuori nessun altro.');
+  if (r.banca && r.banca.impostato) h.push(r.banca.dopo > r.banca.tetto
+    ? '<span class="tetto">Approvandola, la banca ore va a ' + num(r.banca.dopo) + ' ore: oltre il tetto di ' + r.banca.tetto + '.</span> <span class="aiuto">Il tetto va ancora confermato dal Direttore: l\'app avvisa e basta.</span>'
+    : 'Banca ore dopo l\'approvazione: ' + num(r.banca.dopo) + ' ore (tetto ' + r.banca.tetto + ').');
+  return h.length ? '<div class="copertura">' + h.join('<br>') + '</div>' : '';
 }
 $('de-elenco').addEventListener('click', async (ev) => {
   const b = ev.target.closest('[data-esito]'); if (!b) return;
@@ -861,11 +965,58 @@ async function caricaTutte() {
   $('ad-persona').innerHTML = '<option value="">tutte</option>' + nomi.map(([u, n]) => '<option value="' + esc(u) + '"' + (u === scelta ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
   $('ad-foglio').href = S.tutte.foglio;
   disegnaTutte();
+  $('riep-mese').textContent = nomeMese(S.meseAdm);
+  if (S.riep && S.riep.mese !== S.meseAdm) { S.riep = null; $('riep-tabella').innerHTML = ''; $('riep-stato').textContent = ''; $('b-riep-csv').classList.add('nascosto'); }
 }
+/** Le colonne del riepilogo: [titolo, valore, codice]. Le colonne con un codice si nascondono a schermo se sono tutte vuote; nel file restano, sempre uguali. */
+function colonneRiep(d) {
+  const c = [['Collega', (r) => r.nome], ['Ferie (giorni)', (r) => r.ferieGiorni], ['Ferie (ore)', (r) => r.ferieOre]];
+  d.permessi.forEach(([k, n]) => c.push([n + ' ' + k + ' (ore)', (r) => r.permessi[k] || 0, k]));
+  d.malattia.forEach(([k, n]) => c.push([n + ' ' + k + ' (giorni)', (r) => r.malattia[k] || 0, k]));
+  c.push(['Certificati', (r) => r.certificati.join(', '), 'cert'], ['Straordinario pagato (ore)', (r) => r.straordinarioPagato], ['Straordinario in banca ore (ore)', (r) => r.straordinarioBanca], ['Recupero (ore)', (r) => r.recupero]);
+  d.fuori.forEach(([k, n]) => c.push([n + ' ' + k + ' (giorni)', (r) => r.fuori[k] || 0, k]));
+  c.push(['Km', (r) => r.km], ['Spese (euro)', (r) => r.euro], ['Banca ore a fine mese (ore)', (r) => r.bancaOre === null ? '' : r.bancaOre], ['Richieste ancora da decidere', (r) => r.inAttesa], ['Note', (r) => noteRiep(r)]);
+  return c;
+}
+function noteRiep(r) {
+  const n = [];
+  if (r.registro) n.push(r.registro + (r.registro === 1 ? ' giorno' : ' giorni') + ' dal registro in Excel, non contati qui');
+  if (r.senzaOrario) n.push(r.senzaOrario + (r.senzaOrario === 1 ? ' giorno' : ' giorni') + ' senza orario, ore non contate');
+  if (r.bancaOre === null) n.push('saldo della banca ore non scritto');
+  return n.join('; ');
+}
+$('b-riep').addEventListener('click', async () => {
+  const b = $('b-riep'); b.disabled = true; $('riep-stato').textContent = 'Preparo il riepilogo…';
+  try { S.riep = await server('riepilogoMese', S.token, S.meseAdm); } catch (e) { $('riep-stato').textContent = ''; b.disabled = false; return; }
+  b.disabled = false;
+  const d = S.riep, c = colonneRiep(d).filter((x) => !x[2] || d.righe.some((r) => x[1](r))), att = d.righe.reduce((n, r) => n + r.inAttesa, 0);
+  $('riep-stato').innerHTML = testoConsegne(d.consegne) + ' ' + (d.chiuso ? 'Il mese è chiuso.' : '<b>Il mese è ancora aperto</b>: i colleghi possono ancora cambiare le segnalazioni. Chiudilo prima di mandare il riepilogo.') + (att ? ' <b>' + (att === 1 ? 'Una richiesta aspetta ancora la risposta</b> e non è contata: la trovi' : att + ' richieste aspettano ancora la risposta</b> e non sono contate: le trovi') + ' in «Da decidere».' : '');
+  const cella = (v, i) => i === 0 || typeof v !== 'number' ? esc(v) : v ? (c[i][0] === 'Spese (euro)' ? euro(v) : num(v)) : '';
+  $('riep-tabella').innerHTML = '<table class="riep"><thead><tr>' + c.map((x) => '<th>' + esc(x[0]) + '</th>').join('') + '</tr></thead><tbody>' +
+    d.righe.map((r) => '<tr>' + c.map((x, i) => '<td' + (i && typeof x[1](r) === 'number' ? ' class="n"' : '') + '>' + cella(x[1](r), i) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+  $('b-riep-csv').classList.remove('nascosto');
+});
+$('b-riep-csv').addEventListener('click', () => {
+  const d = S.riep; if (!d) return;
+  const c = colonneRiep(d);
+  // separatore «;» e virgola nei decimali, come lo apre Excel in italiano; un testo che comincia con = + - @ non diventa formula
+  const cella = (v) => {
+    let s = typeof v === 'number' ? String(v).replace('.', ',') : String(v == null ? '' : v);
+    if (typeof v !== 'number' && /^[=+\-@]/.test(s)) s = "'" + s;
+    return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  const testo = '\ufeff' + [c.map((x) => cella(x[0])).join(';')].concat(d.righe.map((r) => c.map((x) => cella(x[1](r))).join(';'))).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([testo], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'presenze_' + d.mese + '_riepilogo-per-il-consulente.csv';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+});
 function disegnaTutte() {
   const d = S.tutte, p = $('ad-persona').value;
   $('b-chiudi-mese').textContent = d.chiuso ? 'Riapri il mese' : 'Chiudi il mese';
   $('ad-stato').textContent = d.chiuso ? 'Il mese è chiuso: i colleghi non possono più cambiare le sue segnalazioni.' : 'Il mese è aperto: i colleghi possono ancora aggiungere, modificare ed eliminare.';
+  $('ad-consegne').innerHTML = testoConsegne(d.consegne);
   const righe = d.righe.filter((r) => !p || r.utente === p);
   $('ad-righe').innerHTML = righe.length ? righe.map((r) => {
     const altro = [];
@@ -910,6 +1061,24 @@ async function caricaPiano() {
   $('pi-griglia').innerHTML = d.persone.length ? h + '</tbody></table>' : '<p class="vuoto">Nessun collega attivo.</p>';
   $('pi-legenda').innerHTML = '<div class="legenda"><span><i style="background:#e02020"></i>Ferie approvate</span><span><i style="background:#f6b3b3"></i>Ferie chieste, in attesa (?)</span><span><i style="background:#f0f1f3"></i>Sabato, domenica e giorni in cui non lavora</span>' + vociLegenda(d.ente) + '</div>';
 }
+const NOMI_SETT = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+document.querySelectorAll('[data-sposta-chi]').forEach((b) => b.addEventListener('click', () => { const d = dataDi(S.chiDal || oggiIso()); d.setUTCDate(d.getUTCDate() + Number(b.dataset.spostaChi)); S.chiDal = isoDi(d); caricaChi(); }));
+async function caricaChi() {
+  const dal = S.chiDal = S.chiDal || oggiIso(), admin = S.io.ruolo === 'amministrazione';
+  $('ch-titolo').textContent = 'dal ' + gg(dal);
+  $('ch-aiuto').textContent = 'Chi è assente o fuori sede nelle due settimane, giorno per giorno, da quello che i colleghi hanno segnato (ferie, permessi, malattia, recuperi, uscite e trasferte) e dal registro. Chi non ha segnato niente risulta presente. ' +
+    (admin ? 'Tu vedi anche il motivo; i colleghi vedono solo se uno è assente tutto il giorno, in parte o fuori sede.' : 'Il motivo non si vede: solo se uno è assente tutto il giorno, in parte o fuori sede.') + ' «Da decidere» vuol dire che la richiesta aspetta ancora la risposta.';
+  $('ch-elenco').innerHTML = '<p class="vuoto">Carico&hellip;</p>';
+  let d; try { d = await server('chiCe', S.token, dal); } catch (e) { $('ch-elenco').innerHTML = ''; return; }
+  $('ch-titolo').textContent = gg(d.dal).slice(0, 5) + ' – ' + gg(d.al);
+  const oggi = oggiIso(), cosa = { assente: 'assente', fuori: 'fuori sede' };
+  $('ch-elenco').innerHTML = d.giorni.map((g) => {
+    const e = g.ente ? '<span class="chiuso" style="background:' + (ENTE[g.ente.tipo] || ENTE.altro)[0] + ';color:#333">' + esc(g.ente.etichetta) + '</span> ' : '';
+    const fuori = g.assenti.map((x) => '<span class="persona-fuori ' + x.stato + (x.attesa ? ' attesa' : '') + '">' + esc(x.nome) + ' · ' + (cosa[x.stato] || 'in parte, ' + esc(x.testo)) + (x.attesa ? ' (da decidere)' : '') + (x.voce ? ' · <i>' + esc(x.voce) + '</i>' : '') + '</span>').join('');
+    return '<div class="chi-giorno' + (g.data === oggi ? ' oggi' : '') + '"><div class="data">' + NOMI_SETT[dataDi(g.data).getUTCDay()] + '<br>' + gg(g.data).slice(0, 5) + '</div><div>' + e + (fuori || (g.ente ? '' : '<span class="aiuto">Ci sono tutti.</span>')) +
+      (g.riposo.length ? '<div class="aiuto">Non lavorano per orario: ' + esc(g.riposo.join(', ')) + '</div>' : '') + '</div></div>';
+  }).join('') || '<p class="vuoto">Nessun giorno di lavoro in queste due settimane.</p>';
+}
 function oggiIso() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 /** La riga d'orario che vale oggi; se ce n'è solo una che comincia più avanti, quella. */
 function orarioAttuale(lista) {
@@ -921,19 +1090,58 @@ function descriviAttuale(lista) {
   return (o ? 'Orario dal ' + gg(o.dal) + ': ' + esc(o.testo) : '<b style="color:#b00020">orario da scrivere</b>') + (rotte ? ' <b style="color:#b00020">· una riga del foglio non si legge</b>' : '');
 }
 async function caricaPersone() {
-  $('pe-righe').innerHTML = '<tr><td colspan="6" class="vuoto">Carico&hellip;</td></tr>';
+  $('pe-righe').innerHTML = '<tr><td colspan="7" class="vuoto">Carico&hellip;</td></tr>';
   let l; try { l = await server('elencoPersone', S.token); } catch (e) { $('pe-righe').innerHTML = ''; return; }
   S.persone = l;
+  // Il pulsante della password uguale per tutti serve una volta sola, al passaggio: appena un collega è entrato, sparisce (deciso dall'utente il 16/12/2026).
+  const usata = l.some((p) => p.utente !== S.io.utente && p.ultimoAccesso);
+  $('pe-aiuto-pw').classList.toggle('nascosto', usata); $('pe-pw-tutti-riga').classList.toggle('nascosto', usata);
   const senza = l.filter((p) => p.attiva && !orarioAttuale(p.orari));
   $('pe-senza-orario').innerHTML = senza.length ? '<b style="color:#b00020">' + (senza.length === 1 ? '1 collega attivo non ha' : senza.length + ' colleghi attivi non hanno') + " l'orario</b>: finché manca non possono segnare ferie, permessi e recuperi (" + senza.map((p) => esc(p.nome)).join(', ') + '). Si scrive col pulsante «Orario».' : '';
   $('pe-righe').innerHTML = l.map((p) => {
     const stato = !p.attiva ? 'disattivato' : p.senzaPassword ? 'senza password' : p.bloccata ? 'bloccato per tentativi sbagliati' : p.cambia ? 'password provvisoria' + (p.scade ? ', vale fino al ' + gg(p.scade) : '') : 'attivo';
-    return '<tr><td>' + esc(p.nome) + (p.ruolo === 'amministrazione' ? ' <span class="chiuso">Amministrazione</span>' : p.ruolo === 'direttore' ? ' <span class="chiuso">Direttore</span>' : '') + '</td><td>' + esc(p.utente) + '<br><span class="aiuto">' + (p.email ? esc(p.email) : 'nessuna mail') + '<br>' + descriviAttuale(p.orari) + '</span></td><td>' + stato + '</td><td>' + esc(p.ultimoAccesso || 'mai') + '</td><td style="white-space:nowrap">' + (p.bancaOre.impostato ? '<b>' + num(p.bancaOre.saldo) + '</b> <span class="aiuto">dal ' + gg(p.bancaOre.dal) + '</span>' : '<span class="aiuto">da scrivere</span>') + '</td><td style="white-space:nowrap">' +
+    return '<tr><td>' + esc(p.nome) + (p.ruolo === 'amministrazione' ? ' <span class="chiuso">Amministrazione</span>' : p.ruolo === 'direttore' ? ' <span class="chiuso">Direttore</span>' : '') + '</td><td>' + esc(p.utente) + '<br><span class="aiuto">' + (p.email ? esc(p.email) : 'nessuna mail') + '<br>' + descriviAttuale(p.orari) + '</span></td><td>' + stato + '</td><td>' + esc(p.ultimoAccesso || 'mai') + '</td><td style="white-space:nowrap">' + (p.bancaOre.impostato ? '<b>' + num(p.bancaOre.saldo) + '</b> <span class="aiuto">dal ' + gg(p.bancaOre.dal) + '</span>' : '<span class="aiuto">da scrivere</span>') + '</td><td style="white-space:nowrap">' + cellaFerie(p.ferie) + '</td><td style="white-space:nowrap">' +
       '<button class="piccolo secondario" data-vedi="' + esc(p.utente) + '">Vedi il mese</button> <button class="piccolo muto" data-saldo="' + esc(p.utente) + '">Saldo</button> ' +
-      '<button class="piccolo secondario" data-pw="' + esc(p.utente) + '">Nuova password</button> <button class="piccolo muto" data-mail="' + esc(p.utente) + '">Mail</button> <button class="piccolo muto" data-orario="' + esc(p.utente) + '">Orario</button> ' +
+      '<button class="piccolo secondario" data-pw="' + esc(p.utente) + '">Nuova password</button> <button class="piccolo muto" data-mail="' + esc(p.utente) + '">Mail</button> <button class="piccolo muto" data-orario="' + esc(p.utente) + '">Orario</button> <button class="piccolo muto" data-spett="' + esc(p.utente) + '">Ferie e permessi</button> ' +
       (p.utente === S.io.utente ? '' : '<button class="piccolo muto" data-attiva="' + esc(p.utente) + '" data-valore="' + (p.attiva ? '0' : '1') + '">' + (p.attiva ? 'Disattiva' : 'Riattiva') + '</button>') + '</td></tr>';
   }).join('');
 }
+function cellaFerie(f) {
+  if (!f) return '';
+  if (!f.scritte) return '<span class="aiuto">' + f.anno + ': da scrivere' + (f.ferie.usate ? '<br>ferie usate ' + num(f.ferie.usate) + ' ore' : '') + '</span>';
+  return '<span class="aiuto">' + f.anno + '</span><br>ferie <b>' + num(f.ferie.restano) + '</b> ore<br>permessi <b>' + num(f.permessi.restano) + '</b> ore';
+}
+// ---------------------------------------------------------------- ferie e permessi di un collega (solo Amministrazione)
+const CAMPI_SP = [['ferie_spettanti', "Ferie che maturano nell'anno"], ['ferie_residuo', 'Ferie rimaste al 1° gennaio'], ['exfest_spettanti', "Ex festività dell'anno"], ['exfest_residuo', 'Ex festività rimaste al 1° gennaio'], ['rol_spettanti', "ROL dell'anno"], ['rol_residuo', 'ROL rimasti al 1° gennaio']];
+function apriSpettanze(u, anno) {
+  const p = S.persone.find((x) => x.utente === u), oggi = new Date();
+  S.spettDi = u;
+  anno = anno || String(oggi.getFullYear() + (oggi.getMonth() === 11 ? 1 : 0));
+  const sp = (p.spettanze || {})[anno] || {};
+  $('sp-titolo').textContent = 'Ferie e permessi di ' + p.nome;
+  $('sp-anno').value = anno;
+  $('sp-campi').innerHTML = CAMPI_SP.map(([k, n]) => '<div><label>' + n + ' <span class="aiuto">ore</span></label><input id="sp-' + k + '" inputmode="decimal" autocomplete="off" value="' + (sp[k] == null ? '' : num(sp[k])) + '"></div>').join('');
+  $('sp-fonte').value = sp.fonte || '';
+  const gia = Object.keys(p.spettanze || {}).sort();
+  $('sp-gia').innerHTML = gia.length ? 'Già scritte: ' + gia.map((y) => '<b>' + esc(y) + '</b>' + (p.spettanze[y].scrittoDa ? ' (' + esc(p.spettanze[y].scrittoDa) + ' ' + esc(p.spettanze[y].scrittoIl) + ')' : '')).join(', ') + '. Cambia l\'anno per vederle.' : 'Per ' + esc(p.nome) + ' non è ancora scritto nessun anno.';
+  $('sp-errore').textContent = '';
+  $('sp-pannello').classList.remove('nascosto');
+  $('sp-pannello').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('sp-anno').addEventListener('change', () => { if (/^\d{4}$/.test($('sp-anno').value.trim())) apriSpettanze(S.spettDi, $('sp-anno').value.trim()); });
+$('sp-chiudi').addEventListener('click', () => $('sp-pannello').classList.add('nascosto'));
+$('sp-salva').addEventListener('click', async () => {
+  const b = $('sp-salva'), u = S.spettDi, anno = $('sp-anno').value.trim(), dati = { anno: anno, fonte: val('sp-fonte') };
+  CAMPI_SP.forEach(([k]) => { dati[k] = val('sp-' + k); });
+  $('sp-errore').textContent = '';
+  b.disabled = true;
+  try {
+    await server('impostaSpettanze', S.token, u, dati);
+    avviso('Ferie e permessi salvati.');
+    await caricaPersone();
+    apriSpettanze(u, anno);
+  } catch (e) { $('sp-errore').textContent = e.message; } finally { b.disabled = false; }
+});
 // ---------------------------------------------------------------- l'orario di un collega (solo Amministrazione)
 const GG_ORARIO = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
 function campiGiorni(pref, sett) {
@@ -1022,6 +1230,7 @@ $('pe-righe').addEventListener('click', async (ev) => {
   }
   const ora = ev.target.dataset.orario;
   if (ora) { apriOrario(ora); return; }
+  if (ev.target.dataset.spett) { apriSpettanze(ev.target.dataset.spett); return; }
   const ml = ev.target.dataset.mail;
   if (ml) {
     const p = S.persone.find((x) => x.utente === ml);
