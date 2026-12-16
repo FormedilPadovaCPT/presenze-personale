@@ -119,6 +119,14 @@ th { color: #333; font-size: 13px; }
 td.cod { font-weight: 800; color: var(--ar); white-space: nowrap; }
 tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
 .vuoto { color: #8a8f97; font-style: italic; padding: 10px 0; }
+.stato { display: inline-block; border-radius: 12px; padding: 1px 9px; font-size: 13px; font-weight: 700; vertical-align: 1px; }
+.segno.attesa { opacity: .5; outline: 1px dashed #333; }
+.risposta { background: #f5f6f7; border-radius: 8px; padding: 7px 10px; margin-top: 6px; font-size: 14px; }
+.piano td.fa { background: #f6b3b3; color: #8a1212; font-weight: 700; }
+.decidi { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.decidi input { flex: 1 1 220px; width: auto; padding: 7px 9px; }
+.conta { display: inline-block; background: var(--ar); color: #fff; border-radius: 10px; padding: 0 7px; margin-left: 6px; font-size: 13px; }
+.schede-nav button.attiva .conta { background: #fff; color: var(--ar); }
 .nascosto { display: none !important; }
 .centro { max-width: 420px; margin: 30px auto; }
 .errore-campo { color: var(--err); font-size: 14px; margin-top: 8px; font-weight: 600; }
@@ -168,10 +176,11 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
     <nav class="schede-nav" id="nav"></nav>
 
     <div id="t-segnala">
+      <p class="vedi nascosto" id="nuove" style="margin:0 0 12px"></p>
       <div class="scheda" id="s-scegli">
         <h2>Che cosa vuoi segnare?</h2>
         <div class="voci" id="voci"></div>
-        <p class="aiuto" style="margin-top:12px">Le giornate di lavoro normali non si segnano: solo quello che cambia.</p>
+        <p class="aiuto" style="margin-top:12px">Le giornate di lavoro normali non si segnano: solo quello che cambia. Ferie, permessi, straordinari, uscite e rimborsi sono richieste: la risposta la trovi in &laquo;Le mie richieste&raquo;. La malattia si comunica soltanto.</p>
       </div>
       <div class="notizie nascosto" id="notizie"></div>
       <div class="scheda nascosto" id="s-modulo">
@@ -194,6 +203,22 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
       </div>
     </div>
 
+    <div id="t-richieste" class="nascosto">
+      <div class="scheda">
+        <h2>Le mie richieste</h2>
+        <p class="aiuto" id="ri-aiuto"></p>
+        <div id="ri-elenco"></div>
+      </div>
+    </div>
+
+    <div id="t-decidere" class="nascosto">
+      <div class="scheda">
+        <h2>Richieste da decidere</h2>
+        <p class="aiuto" id="de-aiuto"></p>
+        <div id="de-elenco"></div>
+      </div>
+    </div>
+
     <div id="t-tutte" class="nascosto">
       <div class="scheda">
         <div class="mese-nav"><button class="piccolo muto" data-sposta-adm="-1">&lsaquo;</button><b id="ad-titolo"></b><button class="piccolo muto" data-sposta-adm="1">&rsaquo;</button></div>
@@ -202,7 +227,7 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
           <div><label>Mese</label><div class="azioni" style="margin-top:0"><button class="secondario" id="b-chiudi-mese"></button><a id="ad-foglio" target="_blank" class="aiuto" style="align-self:center">Apri il foglio</a></div></div>
         </div>
         <p class="aiuto" id="ad-stato"></p>
-        <div style="overflow-x:auto"><table><thead><tr><th>Persona</th><th>Dal</th><th>Al</th><th>Codice</th><th>Che cosa</th><th>Altro</th></tr></thead><tbody id="ad-righe"></tbody></table></div>
+        <div style="overflow-x:auto"><table><thead><tr><th>Persona</th><th>Dal</th><th>Al</th><th>Codice</th><th>Che cosa</th><th>Stato</th><th>Altro</th></tr></thead><tbody id="ad-righe"></tbody></table></div>
       </div>
     </div>
 
@@ -237,7 +262,7 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
         </div>
         <div class="due">
           <div><label>Password provvisoria <span class="aiuto">almeno 10 caratteri</span></label><input id="n-pw" autocomplete="off"></div>
-          <div><label>Ruolo</label><select id="n-ruolo"><option value="dipendente">Dipendente</option><option value="amministrazione">Amministrazione</option></select></div>
+          <div><label>Ruolo</label><select id="n-ruolo"><option value="dipendente">Dipendente</option><option value="amministrazione">Amministrazione</option><option value="direttore">Direttore</option></select></div>
         </div>
         <p class="aiuto">La password provvisoria si dà a voce o su un foglietto, mai per mail. Al primo accesso il collega ne sceglie una sua.</p>
         <div class="azioni"><button id="b-nuova-persona">Crea l'accesso</button></div>
@@ -263,9 +288,17 @@ const GRUPPO = { 'Ferie': '#e02020', 'Permessi': '#565c66', 'Malattia e infortun
 const num = (x) => String(Math.round(Number(x) * 100) / 100).replace('.', ',');
 function testoSaldo(b) {
   if (!b) return '';
+  const att = b.inAttesa ? ' <span class="aiuto">· in attesa di approvazione: ' + (b.inAttesa > 0 ? '+' : '') + num(b.inAttesa) + ' ore</span>' : '';
+  return testoSaldo0(b) + att;
+}
+function testoSaldo0(b) {
   if (!b.impostato) return 'Banca ore: il saldo di partenza non è ancora stato scritto dall\'Amministrazione' + (b.entrate || b.recuperate ? '. Con l\'app: +' + num(b.entrate) + ' ore entrate, ' + num(b.recuperate) + ' recuperate.' : '.');
   return 'Banca ore: <b>' + num(b.saldo) + ' ore</b> <span class="aiuto">(' + num(b.partenza) + ' al ' + gg(b.dal) + ' dal registro' + (b.entrate ? ', poi +' + num(b.entrate) + ' entrate' : '') + (b.recuperate ? ', ' + num(b.recuperate) + ' recuperate' : '') + ')</span>';
 }
+// Lo stato di una richiesta: etichetta, colore del testo, colore di fondo.
+const STATO = { 'in attesa': ['In attesa di risposta', '#8a5a00', '#fff1cc'], approvata: ['Approvata', '#1f7a3a', '#e3f3e7'], respinta: ['Non approvata', '#b3261e', '#fbe7e5'], comunicata: ['Comunicata', '#565c66', '#eceef1'], vista: ['Vista', '#1f7a3a', '#e3f3e7'] };
+function badge(st) { const s = STATO[st] || STATO.approvata; return '<span class="stato" style="color:' + s[1] + ';background:' + s[2] + '">' + s[0] + '</span>'; }
+const aperta = (r) => r.stato === 'in attesa' || r.stato === 'comunicata';
 const BREVE = { ferie: 'Ferie', permesso: 'Perm.', malattia: 'Mal.', straordinario: 'Str.', recupero: 'Rec.', fuori: 'Fuori', km: 'Km', spese: '€' };
 const MESI = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
 const $ = (id) => document.getElementById(id);
@@ -287,7 +320,7 @@ function oreTesto(o, mi) { o = Number(o || 0); mi = Number(mi || 0); if (!mi) re
 function euro(x) { return Number(x).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
 
 let tAvviso = null;
-function avviso(testo, tipo) { const a = $('avviso'); a.textContent = testo; a.className = 'avviso' + (tipo === 'err' ? ' err' : ''); clearTimeout(tAvviso); tAvviso = setTimeout(() => a.classList.add('nascosto'), tipo === 'err' ? 6000 : 3000); }
+function avviso(testo, tipo) { const a = $('avviso'); a.textContent = testo; a.className = 'avviso' + (tipo === 'err' ? ' err' : ''); clearTimeout(tAvviso); tAvviso = setTimeout(() => a.classList.add('nascosto'), tipo === 'err' ? 6000 : testo.length > 50 ? 5000 : 3000); }
 function pulisci(m) { return String(m || '').replace(/^(Error|Exception|Errore|Eccezione):\s*/i, ''); }
 
 function chiama(fn, ...arg) {
@@ -329,7 +362,8 @@ async function avvio() {
     vista('accesso');
   } catch (e) { $('v-carico').textContent = 'Non riesco a partire: ' + pulisci(e.message || e); }
 }
-function entrato(r) { S.token = r.token; memoria('pres_t', r.token); S.io = { utente: r.utente, nome: r.nome, ruolo: r.ruolo, cambia: r.cambia }; dentro(); }
+function entrato(r) { S.token = r.token; memoria('pres_t', r.token); S.io = { utente: r.utente, nome: r.nome, ruolo: r.ruolo, cambia: r.cambia }; S.prima = r.precedente || 0; dentro(); }
+const decide = () => S.io && (S.io.ruolo === 'amministrazione' || S.io.ruolo === 'direttore');
 function dentro() {
   $('chi-nome').textContent = S.io.nome;
   if (S.io.cambia) { $('cambio-perche').textContent = "La password che ti hanno dato è provvisoria: scegline una tua. Non la sa nessun altro."; return vista('cambio'); }
@@ -337,7 +371,21 @@ function dentro() {
   vista('app');
   apri('segnala');
   svuotaMesi(); datiMese(oggiMese()).catch(() => {});
+  if (decide()) chiama('daDecidere', S.token).then((d) => contaDecidere(d.righe.length)).catch(() => {});
+  // Le risposte arrivate dall'ultima volta che si è entrati, dette subito.
+  $('nuove').classList.add('nascosto');
+  if (S.prima) {
+    const dal = S.prima; S.prima = 0;
+    chiama('mieRichieste', S.token).then((d) => {
+      const n = d.righe.filter((x) => x.decisoMs > dal && x.decisoDa).length;
+      if (!n) return;
+      $('nuove').innerHTML = '<span>Dall\'ultima volta: <b>' + (n === 1 ? 'una risposta nuova' : n + ' risposte nuove') + '</b> alle tue richieste.</span><button class="piccolo secondario" data-vai="richieste">Guarda</button>';
+      $('nuove').classList.remove('nascosto');
+    }).catch(() => {});
+  }
 }
+$('nuove').addEventListener('click', (ev) => { if (ev.target.dataset.vai) { $('nuove').classList.add('nascosto'); apri('richieste'); } });
+function contaDecidere(n) { const c = $('conta-dec'); if (c) { c.textContent = n || ''; c.classList.toggle('nascosto', !n); } }
 $('f-accesso').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const b = ev.target.querySelector('button'); b.disabled = true;
@@ -394,7 +442,8 @@ async function mostraNotizie() {
   }).join('');
 }
 function disegnaNav() {
-  const s = [['segnala', 'Segnala'], ['mese', 'Il mio mese']];
+  const s = [['segnala', 'Segnala'], ['mese', 'Il mio mese'], ['richieste', 'Le mie richieste']];
+  if (decide()) s.push(['decidere', 'Da decidere<span class="conta nascosto" id="conta-dec"></span>']);
   if (S.io.ruolo === 'amministrazione') s.push(['tutte', 'Tutte le segnalazioni'], ['piano', 'Piano ferie'], ['persone', 'Colleghi']);
   else s.push(['piano', 'Piano ferie']);
   s.push(['password', 'La mia password']);
@@ -402,14 +451,16 @@ function disegnaNav() {
   $('nav').innerHTML = s.map(([k, t]) => '<button data-scheda="' + k + '">' + t + '</button>').join('') +
     '<a class="fuori" href="' + BACHECA + '" target="_blank" rel="noopener">Bacheca sindacale &#8599;</a>';
 }
-$('nav').addEventListener('click', (ev) => { const k = ev.target.dataset.scheda; if (k) { S.vedi = null; apri(k); } });
+$('nav').addEventListener('click', (ev) => { const b = ev.target.closest('[data-scheda]'); if (b) { S.vedi = null; apri(b.dataset.scheda); } });
 function apri(k) {
   if (k === 'password') { $('cambio-perche').textContent = 'Per cambiare la tua password.'; return vista('cambio'); }
   document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('attiva', b.dataset.scheda === k));
-  ['segnala', 'mese', 'tutte', 'piano', 'persone'].forEach((x) => $('t-' + x).classList.toggle('nascosto', x !== k));
+  ['segnala', 'mese', 'richieste', 'decidere', 'tutte', 'piano', 'persone'].forEach((x) => $('t-' + x).classList.toggle('nascosto', x !== k));
   document.querySelector('main').classList.toggle('largo', k === 'piano' || k === 'tutte');
   if (k === 'segnala') { S.modifica = null; mostraScelta(); }
   if (k === 'mese') caricaMese();
+  if (k === 'richieste') caricaRichieste();
+  if (k === 'decidere') caricaDecidere();
   if (k === 'tutte') caricaTutte();
   if (k === 'piano') caricaPiano();
   if (k === 'persone') caricaPersone();
@@ -500,10 +551,10 @@ function disegnaCalScelta() {
   for (let i = 0; i < vuoti; i++) h += '<div class="giorno fuori"></div>';
   for (let g = 1; g <= giorni; g++) {
     const iso = m + '-' + String(g).padStart(2, '0');
-    const segni = gia ? gia.righe.filter((r) => r.dal <= iso && r.al >= iso && !(S.modifica && r.id === S.modifica.id)) : [];
+    const segni = gia ? gia.righe.filter((r) => r.stato !== 'respinta' && r.dal <= iso && r.al >= iso && !(S.modifica && r.id === S.modifica.id)) : [];
     const e = gia && enteDi(gia.ente, iso), preso = S.cal.scelti.has(iso);
     h += '<div class="giorno cg' + (fineSettimana(iso) ? ' fine' : '') + (preso ? ' preso' : e ? ' ente' : '') + (enteBloccato(iso) ? ' ente-no' : '') + (iso === oggi ? ' oggi' : '') + '"' + (!preso ? attrEnte(e) : '') + ' data-giorno="' + iso + '"><div class="n">' + g + '</div>' + (e ? '<span class="ente-t">' + ENTE[e.tipo][2] + '</span>' : '') + '<div class="segni">' +
-      segni.map((r) => '<span class="segno" style="background:' + COLORI[r.voce] + '">' + BREVE[r.voce] + '</span>').join('') + '</div></div>';
+      segni.map((r) => '<span class="segno' + (r.stato === 'in attesa' ? ' attesa' : '') + '" style="background:' + COLORI[r.voce] + '">' + BREVE[r.voce] + '</span>').join('') + '</div></div>';
   }
   $('f-cal').innerHTML = h + '</div>' + (gia ? legendaEnte(gia.ente) : '');
   riepilogoGiorni();
@@ -562,11 +613,15 @@ $('b-salva').addEventListener('click', async () => {
   if (S.modifica && periodi.length > 1) { $('m-errore').textContent = 'In modifica si sceglie un periodo solo, di giorni attaccati.'; return; }
   const b = $('b-salva'); b.disabled = true;
   try {
-    if (S.modifica) await server('salvaSegnalazione', S.token, Object.assign({}, base, periodi[0], { id: S.modifica.id }));
-    else if (periodi.length === 1) await server('salvaSegnalazione', S.token, Object.assign({}, base, periodi[0]));
-    else await server('salvaSegnalazioni', S.token, periodi.map((p) => Object.assign({}, base, p)));
+    let r;
+    if (S.modifica) r = await server('salvaSegnalazione', S.token, Object.assign({}, base, periodi[0], { id: S.modifica.id }));
+    else if (periodi.length === 1) r = await server('salvaSegnalazione', S.token, Object.assign({}, base, periodi[0]));
+    else r = await server('salvaSegnalazioni', S.token, periodi.map((p) => Object.assign({}, base, p)));
     svuotaMesi();
-    avviso(S.modifica ? 'Modifica salvata.' : periodi.length > 1 ? 'Fatto: ' + periodi.length + ' segnalazioni inviate.' : 'Fatto: segnalazione inviata.');
+    const st = r && r.stato, chi = S.io.ruolo === 'amministrazione' ? 'al Direttore' : 'all\'Amministrazione';
+    avviso(st === 'comunicata' ? (S.modifica ? 'Modifica inviata ' : 'Fatto: comunicazione inviata ') + chi + '.'
+      : st === 'approvata' ? (S.modifica ? 'Modifica salvata.' : 'Fatto: segnato.')
+      : (S.modifica ? 'Modifica inviata ' + chi : periodi.length > 1 ? 'Fatto: ' + periodi.length + ' richieste inviate ' + chi : 'Fatto: richiesta inviata ' + chi) + '. La risposta la trovi in «Le mie richieste».');
     S.mese = periodi[0].dal.slice(0, 7); S.modifica = null; apri('mese');
   } catch (e) { $('m-errore').textContent = e.message; } finally { b.disabled = false; }
 });
@@ -584,6 +639,23 @@ function descrivi(r) {
   return p.join(' · ');
 }
 function periodo(r) { return r.dal === r.al ? gg(r.dal) : 'dal ' + gg(r.dal) + ' al ' + gg(r.al); }
+function rispostaDi(r) {
+  if (!r.decisoDa || aperta(r)) return '';
+  return '<div class="risposta">' + STATO[r.stato][0] + ' da <b>' + esc(r.decisoDa) + '</b> il ' + esc(r.deciso) + (r.risposta ? ': &laquo;' + esc(r.risposta) + '&raquo;' : '.') + '</div>';
+}
+function pulsantiDi(r) {
+  if (!r.modificabile) return '';
+  return '<button class="piccolo secondario" data-modifica="' + esc(r.id) + '">' + (r.stato === 'respinta' ? 'Correggi e rimanda' : 'Modifica') + '</button> <button class="piccolo muto" data-elimina="' + esc(r.id) + '">' + (aperta(r) ? 'Ritira' : 'Elimina') + '</button>';
+}
+/** Una segnalazione come scheda: che cosa, quando, lo stato, la risposta, e sotto i pulsanti. */
+function rigaSeg(r, opz) {
+  opz = opz || {};
+  const v = S.catalogo.find((x) => x.chiave === r.voce);
+  return '<div class="riga-seg" style="border-left-color:' + COLORI[r.voce] + '"><div class="titolo">' + (opz.nome ? esc(opz.nome) + ' &middot; ' : '') + esc(v ? v.etichetta : r.voceEtichetta) + ' ' + badge(r.stato) + '</div>' +
+    '<div class="det">' + esc(periodo(r)) + (descrivi(r) ? ' · ' + esc(descrivi(r)) : '') + '</div>' +
+    (r.note ? '<div class="det"><i>Nota: ' + esc(r.note) + '</i></div>' : '') + rispostaDi(r) +
+    '<div class="piede"><span>inviata il ' + esc(r.inserita) + (r.modificata ? ' · modificata il ' + esc(r.modificata) : '') + '</span><span>' + (opz.pulsanti === false ? '' : pulsantiDi(r)) + '</span></div>' + (opz.sotto || '') + '</div>';
+}
 async function caricaMese() {
   $('mm-titolo').textContent = nomeMese(S.mese);
   $('mm-elenco').innerHTML = '<p class="vuoto">Carico&hellip;</p>';
@@ -602,13 +674,7 @@ async function caricaMese() {
   if (t.euro) n.push('<span class="numero"><b>' + euro(t.euro) + '</b> di spese</span>');
   $('mm-numeri').innerHTML = n.join('');
   disegnaCalendario(d.righe, d.ente, d.storico.giorni);
-  $('mm-elenco').innerHTML = ((d.righe.length || !d.storico.giorni.length) ? (d.righe.length ? d.righe.map((r) =>
-    '<div class="riga-seg" style="border-left-color:' + COLORI[r.voce] + '"><div class="titolo">' + esc(S.catalogo.find((v) => v.chiave === r.voce).etichetta) + '</div>' +
-    '<div class="det">' + esc(periodo(r)) + (descrivi(r) ? ' · ' + esc(descrivi(r)) : '') + '</div>' +
-    (r.note ? '<div class="det"><i>Nota: ' + esc(r.note) + '</i></div>' : '') +
-    '<div class="piede"><span>inviata il ' + esc(r.inserita) + (r.modificata ? ' · modificata il ' + esc(r.modificata) : '') + '</span><span>' +
-    (r.modificabile ? '<button class="piccolo secondario" data-modifica="' + esc(r.id) + '">Modifica</button> <button class="piccolo muto" data-elimina="' + esc(r.id) + '">Elimina</button>' : '') + '</span></div></div>'
-  ).join('') : '<p class="vuoto">Niente segnato in questo mese.</p>') : '') + disegnaStorico(d.storico);
+  $('mm-elenco').innerHTML = ((d.righe.length || !d.storico.giorni.length) ? (d.righe.length ? d.righe.map((r) => rigaSeg(r)).join('') : '<p class="vuoto">Niente segnato in questo mese.</p>') : '') + disegnaStorico(d.storico);
   S.righeMese = d.righe;
 }
 function disegnaStorico(st) {
@@ -637,22 +703,69 @@ function disegnaCalendario(righe, ente, storico) {
   for (let g = 1; g <= giorni; g++) {
     const iso = S.mese + '-' + String(g).padStart(2, '0');
     const dow = new Date(y, m - 1, g).getDay();
-    const qui = righe.filter((r) => r.dal <= iso && r.al >= iso), e = enteDi(ente, iso);
+    const qui = righe.filter((r) => r.stato !== 'respinta' && r.dal <= iso && r.al >= iso), e = enteDi(ente, iso);
     h += '<div class="giorno' + (dow === 0 || dow === 6 ? ' fine' : '') + (e ? ' ente' : '') + '"' + attrEnte(e) + '><div class="n">' + g + '</div>' + (e ? '<span class="ente-t">' + ENTE[e.tipo][2] + '</span>' : '') + '<div class="segni">' +
-      qui.map((r) => '<span class="segno" style="background:' + COLORI[r.voce] + '">' + BREVE[r.voce] + '</span>').join('') +
+      qui.map((r) => '<span class="segno' + (r.stato === 'in attesa' ? ' attesa' : '') + '"' + (r.stato === 'in attesa' ? ' title="In attesa di risposta"' : '') + ' style="background:' + COLORI[r.voce] + '">' + BREVE[r.voce] + '</span>').join('') +
       storico.filter((x) => x.data === iso).map((x) => '<span class="segno" title="' + esc(x.descrizione) + '" style="background:' + (GRUPPO[x.gruppo] || GRUPPO.Altro) + '">' + esc(String(x.codice || 'BO').split(/[ +]/)[0].slice(0, 6)) + '</span>').join('') + '</div></div>';
   }
   $('mm-cal').innerHTML = h;
-  $('mm-legenda').innerHTML = legendaEnte(ente);
+  $('mm-legenda').innerHTML = legendaEnte(ente) + (righe.some((r) => r.stato === 'in attesa') ? '<div class="legenda"><span><i style="background:#c9ccd1;opacity:.5;outline:1px dashed #333"></i>Segno sbiadito: in attesa di risposta</span></div>' : '');
 }
 $('mm-chiuso').addEventListener('click', (ev) => { if (ev.target.dataset.torna) { S.vedi = null; caricaMese(); } });
-$('mm-elenco').addEventListener('click', async (ev) => {
+/** Modifica, ritira o elimina: dal mio mese e dalle mie richieste. */
+async function azioneRiga(ev, lista, poi) {
   const mo = ev.target.dataset.modifica, el = ev.target.dataset.elimina;
-  if (mo) { const r = S.righeMese.find((x) => x.id === mo); apri('segnala'); apriModulo(r.voce, r); }
-  if (el) {
-    if (!confirm('Eliminare questa segnalazione?')) return;
-    try { await server('eliminaSegnalazione', S.token, el); svuotaMesi(); avviso('Segnalazione eliminata.'); caricaMese(); } catch (e) {}
+  const r = (lista || []).find((x) => x.id === (mo || el));
+  if (!r) return;
+  if (mo) {
+    if (r.decisoDa && (r.stato === 'approvata' || r.stato === 'vista') && !confirm('Ha già avuto la risposta: se la modifichi torna a chi decide e aspetta una risposta nuova. Andare avanti?')) return;
+    apri('segnala'); apriModulo(r.voce, r);
   }
+  if (el) {
+    if (!confirm(aperta(r) ? 'Ritirare questa richiesta?' : r.stato === 'respinta' ? 'Eliminare questa richiesta non approvata?' : 'È già a posto: se la elimini, l\'Amministrazione vede che l\'hai annullata. Eliminare?')) return;
+    try { await server('eliminaSegnalazione', S.token, el); svuotaMesi(); avviso(aperta(r) ? 'Richiesta ritirata.' : 'Eliminata.'); poi(); } catch (e) {}
+  }
+}
+$('mm-elenco').addEventListener('click', (ev) => azioneRiga(ev, S.righeMese, caricaMese));
+$('ri-elenco').addEventListener('click', (ev) => azioneRiga(ev, S.mie, caricaRichieste));
+
+// ---------------------------------------------------------------- le mie richieste
+async function caricaRichieste() {
+  $('ri-elenco').innerHTML = '<p class="vuoto">Carico&hellip;</p>';
+  let d; try { d = await server('mieRichieste', S.token); } catch (e) { $('ri-elenco').innerHTML = ''; return; }
+  S.mie = d.righe;
+  $('ri-aiuto').textContent = 'Le tue richieste le decide ' + d.decide + '. Finché aspettano la risposta puoi correggerle o ritirarle; se una non è approvata, qui trovi il perché.';
+  const att = d.righe.filter(aperta), fatte = d.righe.filter((r) => !aperta(r));
+  $('ri-elenco').innerHTML = '<h3 class="sotto">Aspettano la risposta</h3>' + (att.length ? att.map((r) => rigaSeg(r)).join('') : '<p class="vuoto">Nessuna.</p>') +
+    '<h3 class="sotto">Con la risposta</h3>' + (fatte.length ? fatte.map((r) => rigaSeg(r)).join('') : '<p class="vuoto">Nessuna.</p>');
+}
+
+// ---------------------------------------------------------------- da decidere (Amministrazione e Direttore)
+async function caricaDecidere() {
+  $('de-elenco').innerHTML = '<p class="vuoto">Carico&hellip;</p>';
+  let d; try { d = await server('daDecidere', S.token); } catch (e) { $('de-elenco').innerHTML = ''; return; }
+  contaDecidere(d.righe.length);
+  const n = d.attesaAmministrazioneSenzaDirettore;
+  $('de-aiuto').innerHTML = (S.io.ruolo === 'direttore' ? 'Qui arrivano le richieste dell\'Amministrazione.' : 'Qui arrivano le richieste dei colleghi, le più vecchie prima. Le tue le decide il Direttore.') +
+    ' Per non approvare scrivi il motivo nella casella: il collega lo legge in &laquo;Le mie richieste&raquo;. La malattia si segna solo come vista.' +
+    (n ? '<br><b>' + (n === 1 ? 'Una richiesta dell\'Amministrazione aspetta' : n + ' richieste dell\'Amministrazione aspettano') + ' il Direttore, che non ha ancora l\'accesso:</b> crealo in &laquo;Colleghi&raquo; col ruolo Direttore.' : '');
+  $('de-elenco').innerHTML = d.righe.length ? d.righe.map((r) => rigaSeg(r, { nome: r.nome, pulsanti: false, sotto:
+    '<div class="decidi"><input maxlength="500" data-risp="' + esc(r.id) + '" placeholder="' + (r.stato === 'comunicata' ? 'Nota per il collega (se serve)' : 'Risposta per il collega (serve se non approvi)') + '">' +
+    (r.stato === 'comunicata' ? '<button class="piccolo" data-esito="vista" data-id="' + esc(r.id) + '">Vista</button>'
+      : '<button class="piccolo" data-esito="approvata" data-id="' + esc(r.id) + '">Approva</button><button class="piccolo muto" data-esito="respinta" data-id="' + esc(r.id) + '">Non approvare</button>') + '</div>' })).join('')
+    : '<p class="vuoto">Nessuna richiesta da decidere.</p>';
+}
+$('de-elenco').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-esito]'); if (!b) return;
+  const id = b.dataset.id, esito = b.dataset.esito;
+  const inp = [...document.querySelectorAll('[data-risp]')].find((x) => x.dataset.risp === id), testo = inp ? inp.value.trim() : '';
+  if (esito === 'respinta' && !testo) { avviso('Scrivi nella casella perché non la approvi: lo legge il collega.', 'err'); if (inp) inp.focus(); return; }
+  b.parentElement.querySelectorAll('button').forEach((x) => x.disabled = true);
+  try {
+    await server('decidi', S.token, id, esito, testo);
+    avviso(esito === 'approvata' ? 'Approvata.' : esito === 'respinta' ? 'Non approvata: il collega vede il motivo.' : 'Segnata come vista.');
+    svuotaMesi(); caricaDecidere();
+  } catch (e) { b.parentElement.querySelectorAll('button').forEach((x) => x.disabled = false); }
 });
 
 // ---------------------------------------------------------------- Amministrazione
@@ -660,7 +773,7 @@ document.querySelectorAll('[data-sposta-adm]').forEach((b) => b.addEventListener
 $('ad-persona').addEventListener('change', () => disegnaTutte());
 async function caricaTutte() {
   $('ad-titolo').textContent = nomeMese(S.meseAdm);
-  $('ad-righe').innerHTML = '<tr><td colspan="6" class="vuoto">Carico&hellip;</td></tr>';
+  $('ad-righe').innerHTML = '<tr><td colspan="7" class="vuoto">Carico&hellip;</td></tr>';
   try { S.tutte = await server('segnalazioniMese', S.token, S.meseAdm); } catch (e) { $('ad-righe').innerHTML = ''; return; }
   const scelta = $('ad-persona').value;
   const nomi = [...new Map(S.tutte.righe.map((r) => [r.utente, r.nome])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
@@ -680,9 +793,10 @@ function disegnaTutte() {
     if (r.euro !== '') altro.push(euro(r.euro));
     if (r.descrizione) altro.push(r.descrizione);
     if (r.note) altro.push('nota: ' + r.note);
+    if (r.risposta) altro.push('risposta di ' + r.decisoDa + ': ' + r.risposta);
     if (r.eliminata) altro.push('eliminata il ' + r.eliminata);
-    return '<tr class="' + (r.eliminata ? 'eliminata' : '') + '"><td>' + esc(r.nome) + '</td><td>' + gg(r.dal) + '</td><td>' + gg(r.al) + '</td><td class="cod">' + esc(r.codice) + '</td><td>' + esc(r.tipo || r.voceEtichetta) + '</td><td>' + esc(altro.join(' · ')) + '</td></tr>';
-  }).join('') : '<tr><td colspan="6" class="vuoto">Nessuna segnalazione.</td></tr>';
+    return '<tr class="' + (r.eliminata ? 'eliminata' : '') + '"><td>' + esc(r.nome) + '</td><td>' + gg(r.dal) + '</td><td>' + gg(r.al) + '</td><td class="cod">' + esc(r.codice) + '</td><td>' + esc(r.tipo || r.voceEtichetta) + '</td><td>' + badge(r.stato) + '</td><td>' + esc(altro.join(' · ')) + '</td></tr>';
+  }).join('') : '<tr><td colspan="7" class="vuoto">Nessuna segnalazione.</td></tr>';
 }
 $('b-chiudi-mese').addEventListener('click', async () => {
   const chiudi = !S.tutte.chiuso;
@@ -695,7 +809,7 @@ async function caricaPiano() {
   $('pi-titolo').textContent = nomeMese(m);
   $('pi-aiuto').innerHTML = S.io.ruolo === 'amministrazione'
     ? 'Come il piano ferie in Excel: una riga per collega, in rosso le ferie segnate. Lo vedono anche i colleghi, senza i codici del registro. I giorni che valgono per tutti si scrivono nel foglio, scheda &laquo;Giorni dell\'ente&raquo;.'
-    : 'Le ferie di tutti i colleghi, come nel piano ferie in Excel. Si vedono solo le ferie: le altre assenze le vede solo l\'Amministrazione.';
+    : 'Le ferie di tutti i colleghi, come nel piano ferie in Excel: in rosso quelle approvate, in rosa quelle chieste che aspettano la risposta. Si vedono solo le ferie: le altre assenze le vede solo l\'Amministrazione.';
   $('pi-griglia').innerHTML = '<p class="vuoto">Carico&hellip;</p>';
   let d; try { d = await server('pianoFerie', S.token, m); } catch (e) { $('pi-griglia').innerHTML = ''; return; }
   const giorni = giorniTra(m + '-01', isoDi(new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0))));
@@ -708,12 +822,12 @@ async function caricaPiano() {
     let n = 0;
     h += '<tr><td class="nome">' + esc(p.nome) + '</td>' + giorni.map((g) => {
       const f = d.ferie.find((x) => x.utente === p.utente && x.dal <= g && x.al >= g), e = enteDi(d.ente, g), fine = fineSettimana(g);
-      if (f && !fine && !e) { n++; return '<td class="fe"' + (f.codice ? ' title="' + esc(f.codice) + '"' : '') + '>' + (f.tutta ? '' : '½') + '</td>'; }
+      if (f && !fine && !e) { if (!f.attesa) n++; return '<td class="' + (f.attesa ? 'fa' : 'fe') + '" title="' + esc((f.attesa ? 'Chieste, in attesa di risposta' : 'Ferie') + (f.codice ? ' · ' + f.codice : '')) + '">' + (f.tutta ? '' : '½') + (f.attesa ? '?' : '') + '</td>'; }
       return '<td class="' + (fine ? 'fine' : '') + '"' + (e ? ' style="background:' + ENTE[e.tipo][0] + '"' : '') + '></td>';
     }).join('') + '<td><b>' + (n || '') + '</b></td></tr>';
   });
   $('pi-griglia').innerHTML = d.persone.length ? h + '</tbody></table>' : '<p class="vuoto">Nessun collega attivo.</p>';
-  $('pi-legenda').innerHTML = '<div class="legenda"><span><i style="background:#e02020"></i>Ferie segnate</span><span><i style="background:#f0f1f3"></i>Sabato e domenica</span>' + vociLegenda(d.ente) + '</div>';
+  $('pi-legenda').innerHTML = '<div class="legenda"><span><i style="background:#e02020"></i>Ferie approvate</span><span><i style="background:#f6b3b3"></i>Ferie chieste, in attesa (?)</span><span><i style="background:#f0f1f3"></i>Sabato e domenica</span>' + vociLegenda(d.ente) + '</div>';
 }
 async function caricaPersone() {
   $('pe-righe').innerHTML = '<tr><td colspan="6" class="vuoto">Carico&hellip;</td></tr>';
@@ -721,7 +835,7 @@ async function caricaPersone() {
   S.persone = l;
   $('pe-righe').innerHTML = l.map((p) => {
     const stato = !p.attiva ? 'disattivato' : p.senzaPassword ? 'senza password' : p.bloccata ? 'bloccato per tentativi sbagliati' : p.cambia ? 'password provvisoria' + (p.scade ? ', vale fino al ' + gg(p.scade) : '') : 'attivo';
-    return '<tr><td>' + esc(p.nome) + (p.ruolo === 'amministrazione' ? ' <span class="chiuso">Amministrazione</span>' : '') + '</td><td>' + esc(p.utente) + '</td><td>' + stato + '</td><td>' + esc(p.ultimoAccesso || 'mai') + '</td><td style="white-space:nowrap">' + (p.bancaOre.impostato ? '<b>' + num(p.bancaOre.saldo) + '</b> <span class="aiuto">dal ' + gg(p.bancaOre.dal) + '</span>' : '<span class="aiuto">da scrivere</span>') + '</td><td style="white-space:nowrap">' +
+    return '<tr><td>' + esc(p.nome) + (p.ruolo === 'amministrazione' ? ' <span class="chiuso">Amministrazione</span>' : p.ruolo === 'direttore' ? ' <span class="chiuso">Direttore</span>' : '') + '</td><td>' + esc(p.utente) + '</td><td>' + stato + '</td><td>' + esc(p.ultimoAccesso || 'mai') + '</td><td style="white-space:nowrap">' + (p.bancaOre.impostato ? '<b>' + num(p.bancaOre.saldo) + '</b> <span class="aiuto">dal ' + gg(p.bancaOre.dal) + '</span>' : '<span class="aiuto">da scrivere</span>') + '</td><td style="white-space:nowrap">' +
       '<button class="piccolo secondario" data-vedi="' + esc(p.utente) + '">Vedi il mese</button> <button class="piccolo muto" data-saldo="' + esc(p.utente) + '">Saldo</button> ' +
       '<button class="piccolo secondario" data-pw="' + esc(p.utente) + '">Nuova password</button> ' +
       (p.utente === S.io.utente ? '' : '<button class="piccolo muto" data-attiva="' + esc(p.utente) + '" data-valore="' + (p.attiva ? '0' : '1') + '">' + (p.attiva ? 'Disattiva' : 'Riattiva') + '</button>') + '</td></tr>';
