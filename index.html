@@ -245,7 +245,20 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
         <h2>Colleghi con l'accesso</h2>
         <p class="aiuto">Chi è «senza password» non può entrare. Con il pulsante qui sotto gli dai una password provvisoria uguale per tutti: al primo accesso la cambia, e dopo 15 giorni non vale più.</p>
         <div class="azioni" style="margin:6px 0 10px"><button class="secondario" id="b-pw-tutti">Password provvisoria a chi non ce l'ha</button></div>
-        <div style="overflow-x:auto"><table><thead><tr><th>Nome</th><th>Nome utente e mail</th><th>Stato</th><th>Ultimo accesso</th><th>Banca ore</th><th></th></tr></thead><tbody id="pe-righe"></tbody></table></div>
+        <p class="aiuto" id="pe-senza-orario"></p>
+        <div style="overflow-x:auto"><table><thead><tr><th>Nome</th><th>Nome utente, mail e orario</th><th>Stato</th><th>Ultimo accesso</th><th>Banca ore</th><th></th></tr></thead><tbody id="pe-righe"></tbody></table></div>
+      </div>
+      <div class="scheda nascosto" id="or-pannello">
+        <h2 id="or-titolo">Orario</h2>
+        <div id="or-storia"></div>
+        <p class="aiuto">In ogni giorno scrivi le ore (8 oppure 7,5) o, meglio, le fasce con la pausa (8:00-12:00, 13:00-17:00): con le fasce l'app conta giusto un permesso «dalle-alle» che passa dalla pausa pranzo, senza le fasce quel permesso si segna solo in ore e minuti. Lascia vuoto il giorno in cui non lavora. L'orario vale dalla data che scrivi; quello di prima resta per i giorni prima. Con la stessa data correggi quello già scritto.</p>
+        <label>Vale dal</label><input type="date" id="or-dal" style="max-width:220px">
+        <div id="or-a" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:8px"></div>
+        <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:normal"><input type="checkbox" id="or-alterna" style="width:auto"> Due settimane che si alternano (la settimana della data «Vale dal» è la prima)</label>
+        <div id="or-b" class="nascosto" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:8px"></div>
+        <label style="margin-top:12px">Da dove viene</label><input id="or-fonte" autocomplete="off" placeholder="per esempio: comunicato dal collega il 17/12/2026">
+        <div class="errore-campo" id="or-errore"></div>
+        <div class="azioni" style="margin-top:10px"><button id="or-salva">Salva l'orario</button> <button class="muto" id="or-chiudi">Chiudi</button></div>
       </div>
       <div class="scheda">
         <h2>Storico dal registro in Excel</h2>
@@ -477,9 +490,27 @@ $('b-indietro').addEventListener('click', () => { if (S.modifica) { S.modifica =
 
 function opzioniOre(sel) { let h = ''; for (let i = 0; i <= 12; i++) h += '<option' + (String(sel) === String(i) ? ' selected' : '') + '>' + i + '</option>'; return h; }
 function opzioniMinuti(sel) { return [0, 15, 20, 30, 40, 45].map((m) => '<option' + (String(sel) === String(m) ? ' selected' : '') + '>' + m + '</option>').join(''); }
+function oraInput(x) { const m = /^(\d{1,2}):(\d{2})$/.exec(x || ''); return m ? m[1].padStart(2, '0') + ':' + m[2] : ''; }
 function campoOre(r) {
-  return '<div class="due"><div><label>Ore</label><select id="f-ore">' + opzioniOre(r ? r.ore : 0) + '</select></div><div><label>Minuti</label><select id="f-minuti">' + opzioniMinuti(r ? r.minuti : 0) + '</select></div></div>';
+  let h = '<div class="due"><div><label>Ore</label><select id="f-ore">' + opzioniOre(r ? r.ore : 0) + '</select></div><div><label>Minuti</label><select id="f-minuti">' + opzioniMinuti(r ? r.minuti : 0) + '</select></div></div>';
+  if (VOCI_LAVORO.includes(S.voce.chiave)) h += '<p class="aiuto" style="margin:10px 0 2px">Oppure scrivi <b>dalle</b> e <b>alle</b>: l\'app conta le ore sul tuo orario e toglie da sola la pausa.</p>' +
+    '<div class="due"><div><label>Dalle</label><input type="time" id="f-dalle" value="' + oraInput(r && r.dalle) + '"></div><div><label>Alle</label><input type="time" id="f-alle" value="' + oraInput(r && r.alle) + '"></div></div><p class="aiuto" id="f-conto"></p>';
+  return h;
 }
+function minutiOra(x) { const m = /^(\d{1,2}):(\d{2})$/.exec(x || ''); return m ? +m[1] * 60 + +m[2] : null; }
+/** Sotto i campi dalle-alle, il conto per ogni giorno scelto: così si vede prima di inviare. */
+function aggiornaConto() {
+  const el = $('f-conto');
+  if (!el) return;
+  const a = minutiOra(val('f-dalle')), b = minutiOra(val('f-alle'));
+  if (a === null && b === null) { el.textContent = ''; return; }
+  if (a === null || b === null) { el.textContent = 'Scrivi tutte e due le ore.'; return; }
+  if (b <= a) { el.textContent = "L'ora di fine viene prima di quella d'inizio."; return; }
+  const giorni = [...S.cal.scelti].sort();
+  if (!giorni.length) { el.textContent = 'Tocca il giorno sul calendario e qui vedi quante ore sono.'; return; }
+  el.innerHTML = giorni.map((g) => { const c = contoFascia(orarioIl(S.orari, g), a, b); return gg(g) + ': ' + (c.errore ? '<span style="color:#b00020">' + esc(c.errore) + '</span>' : '<b>' + oreTesto(Math.floor(c.min / 60), c.min % 60) + '</b>' + (c.pausa ? ' (tolta la pausa, ' + oreTesto(Math.floor(c.pausa / 60), c.pausa % 60) + ')' : '')); }).join('<br>');
+}
+$('m-campi').addEventListener('input', (ev) => { if (ev.target.id === 'f-dalle' || ev.target.id === 'f-alle') aggiornaConto(); });
 function apriModulo(chiave, r) {
   const v = S.catalogo.find((x) => x.chiave === chiave);
   S.voce = v; S.modifica = r; S.scelte = {};
@@ -531,12 +562,38 @@ function periodiDaGiorni(giorni, unoAUno, salta) {
   });
   return out;
 }
-/** I giorni della settimana in cui il collega lavora (1 = lunedì), letti dal registro; finché non arrivano, lunedì-venerdì. */
+// ---------------------------------------------------------------- orari: gli stessi conti del server (una prova li confronta)
 const VOCI_LAVORO = ['ferie', 'permesso', 'recupero'];
 const NOMI_GG = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
-function nonLavora(iso) { return (S.lavoro || [1, 2, 3, 4, 5]).indexOf(dataDi(iso).getUTCDay()) < 0; }
-/** Ferie, permessi e recuperi si segnano solo nei giorni di lavoro del collega. */
-function fuoriLavoro(iso) { return VOCI_LAVORO.includes(S.voce.chiave) && nonLavora(iso); }
+function giornoUTC(iso) { return Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86400000; }
+function lunediDi(iso) { const d = giornoUTC(iso); return d - (new Date(d * 86400000).getUTCDay() + 6) % 7; }
+/** L'orario di un giorno, { min, fasce }, dalla riga con il «dal» più recente; null se per quel giorno non c'è orario. */
+function orarioIl(lista, iso) {
+  let r = null;
+  (lista || []).forEach((x) => { if (!x.errore && x.dal <= iso) r = x; });
+  if (!r) return null;
+  const g = new Date(giornoUTC(iso) * 86400000).getUTCDay();
+  if (g === 0) return { min: 0, fasce: null };
+  const sett = r.b && Math.round((lunediDi(iso) - lunediDi(r.dal)) / 7) % 2 === 1 ? r.b : r.a;
+  return sett[g - 1];
+}
+function hhmm(m) { return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); }
+/** Un permesso dalle-alle: i minuti che cadono nelle fasce del giorno, la pausa fra due fasce no. */
+function contoFascia(o, a, b) {
+  if (!o) return { errore: "per quel giorno il tuo orario non è ancora scritto nell'app" };
+  if (!o.fasce) return { errore: "nel tuo orario di quel giorno ci sono solo le ore, non a che ora cominci e fai pausa: per ora segna ore e minuti" };
+  const inizio = o.fasce[0][0], fine = o.fasce[o.fasce.length - 1][1];
+  if (a < inizio || b > fine) return { errore: 'la parte ' + (a < inizio ? 'prima delle ' + hhmm(inizio) : 'dopo le ' + hhmm(fine)) + ' è fuori dal tuo orario' };
+  const min = o.fasce.reduce((t, f) => t + Math.max(0, Math.min(b, f[1]) - Math.max(a, f[0])), 0);
+  if (!min) return { errore: 'in quelle ore sei in pausa, non serve un permesso' };
+  return { min: min, pausa: b - a - min };
+}
+function testoGiorno(g) { return !g || !g.min ? '' : g.fasce ? g.fasce.map((f) => hhmm(f[0]) + '-' + hhmm(f[1])).join(', ') : num(g.min / 60); }
+/** Finché il mese non è caricato l'orario non si sa: decide il server. */
+function senzaOrario(iso) { return S.orari !== undefined && !orarioIl(S.orari, iso); }
+function nonLavora(iso) { const o = S.orari && orarioIl(S.orari, iso); return !!o && o.min === 0; }
+/** Ferie, permessi e recuperi si segnano solo nei giorni di lavoro del collega, e solo se il suo orario è scritto. */
+function fuoriLavoro(iso) { return VOCI_LAVORO.includes(S.voce.chiave) && (senzaOrario(iso) || nonLavora(iso)); }
 /** Fra due giorni scelti si salta quello in cui non si lavora o che vale per tutti: il periodo resta uno. */
 function saltabile(iso) { return nonLavora(iso) || !!(S.cal.gia && enteDi(S.cal.gia.ente, iso)); }
 /** Ferie e permessi non si segnano nei giorni che valgono già per tutti. */
@@ -545,6 +602,7 @@ function unoAUno() { return !!(S.voce.giornata && S.scelte.tutta === false); }
 function testoPeriodo(p) { return p.dal === p.al ? gg(p.dal) : 'dal ' + gg(p.dal) + ' al ' + gg(p.al); }
 function riepilogoGiorni() {
   const n = S.cal.scelti.size;
+  aggiornaConto();
   $('f-giorni').textContent = !n ? 'Nessun giorno scelto.' : (n === 1 ? '1 giorno' : n + ' giorni') + (VOCI_LAVORO.includes(S.voce.chiave) ? ' di lavoro: ' : ': ') + periodiDaGiorni(S.cal.scelti, unoAUno(), saltabile).map(testoPeriodo).join(', ');
 }
 function disegnaCalScelta() {
@@ -584,7 +642,7 @@ async function caricaGia(m) {
     if ($('f-saldo')) $('f-saldo').innerHTML = testoSaldo(S.banca);
     if (S.cal && S.cal.mese === m && $('f-cal')) {
       S.cal.gia = { mese: m, righe: d.righe, chiuso: d.chiuso, ente: d.ente };
-      if (d.lavoro) S.lavoro = d.lavoro;
+      if (d.orari) S.orari = d.orari;
       const tolti = [...S.cal.scelti].filter((g) => g.slice(0, 7) === m && (enteBloccato(g) || fuoriLavoro(g)));
       tolti.forEach((g) => S.cal.scelti.delete(g));
       disegnaCalScelta();
@@ -598,7 +656,7 @@ $('m-campi').addEventListener('click', (ev) => {
   if (cella) {
     const iso = cella.dataset.giorno, c = S.cal.scelti, e = enteBloccato(iso);
     if (e && !c.has(iso)) { msgCal('Il ' + gg(iso) + ' è ' + ENTE[e.tipo][1].toLowerCase() + ': vale già per tutti, non serve segnarlo.', 'err'); return; }
-    if (fuoriLavoro(iso) && !c.has(iso)) { const w = dataDi(iso).getUTCDay(); msgCal('Il ' + NOMI_GG[w] + ' non lavori: ferie, permessi e recuperi si segnano solo nei tuoi giorni di lavoro (' + (S.lavoro || [1, 2, 3, 4, 5]).map((x) => NOMI_GG[x]).join(', ') + '). Se sono altri, dillo all\'Amministrazione.', 'err'); return; }
+    if (fuoriLavoro(iso) && !c.has(iso)) { msgCal(senzaOrario(iso) ? "Il tuo orario non è ancora scritto nell'app: ferie, permessi e recuperi si potranno segnare quando l'Amministrazione l'avrà scritto. Malattia, straordinari e il resto si segnano già." : 'Il ' + NOMI_GG[dataDi(iso).getUTCDay()] + ' non lavori secondo il tuo orario: ferie, permessi e recuperi si segnano solo nei giorni di lavoro. Se l\'orario non è giusto, dillo all\'Amministrazione.', 'err'); return; }
     msgCal(S.cal.gia ? '' : 'Un momento: carico i giorni già segnati…', S.cal.gia ? '' : 'attesa');
     if (S.voce.unGiorno) S.cal.scelti = new Set(c.has(iso) ? [] : [iso]);
     else if (c.has(iso)) c.delete(iso); else c.add(iso);
@@ -611,11 +669,11 @@ $('m-campi').addEventListener('click', (ev) => {
   b.parentElement.querySelectorAll('.scelta').forEach((x) => x.classList.toggle('si', x === b));
   if (g === 'tipo') S.scelte.tipo = b.dataset.valore;
   if (g === 'destinazione') S.scelte.destinazione = b.dataset.valore;
-  if (g === 'tutta') { S.scelte.tutta = b.dataset.valore === 'si'; $('f-blocco-ore').classList.toggle('nascosto', S.scelte.tutta); riepilogoGiorni(); }
+  if (g === 'tutta') { S.scelte.tutta = b.dataset.valore === 'si'; $('f-blocco-ore').classList.toggle('nascosto', S.scelte.tutta); riepilogoGiorni(); aggiornaConto(); }
 });
 const val = (id) => ($(id) ? $(id).value : '');
 $('b-salva').addEventListener('click', async () => {
-  const base = { voce: S.voce.chiave, tipo: S.scelte.tipo || '', tutta: S.scelte.tutta === true, ore: val('f-ore'), minuti: val('f-minuti'), km: val('f-km'), euro: val('f-euro'), descrizione: val('f-desc'), note: val('f-note'), destinazione: S.scelte.destinazione || '' };
+  const base = { voce: S.voce.chiave, tipo: S.scelte.tipo || '', tutta: S.scelte.tutta === true, ore: val('f-ore'), minuti: val('f-minuti'), dalle: val('f-dalle'), alle: val('f-alle'), km: val('f-km'), euro: val('f-euro'), descrizione: val('f-desc'), note: val('f-note'), destinazione: S.scelte.destinazione || '' };
   const periodi = periodiDaGiorni(S.cal.scelti, unoAUno(), saltabile);
   $('m-errore').textContent = '';
   if (!periodi.length) { $('m-errore').textContent = 'Tocca almeno un giorno sul calendario.'; return; }
@@ -641,9 +699,11 @@ document.querySelectorAll('[data-sposta]').forEach((b) => b.addEventListener('cl
 function descrivi(r) {
   const p = [];
   if (r.tipo) p.push(r.tipo);
-  if (r.voce === 'ferie' || r.voce === 'permesso') p.push(r.tutta ? 'tutta la giornata' : oreTesto(r.ore, r.minuti));
-  if (r.giorniLavoro !== undefined && r.dal !== r.al) p.push(r.giorniLavoro === 1 ? '1 giorno di lavoro' : r.giorniLavoro + ' giorni di lavoro');
-  if (r.voce === 'straordinario' || r.voce === 'recupero') p.push(oreTesto(r.ore, r.minuti));
+  const fascia = r.dalle ? 'dalle ' + r.dalle + ' alle ' + r.alle + ', ' : '';
+  if (r.voce === 'ferie' || r.voce === 'permesso') p.push(r.tutta ? 'tutta la giornata' : fascia + oreTesto(r.ore, r.minuti));
+  if (r.giorniLavoro !== undefined && r.dal !== r.al) p.push((r.giorniLavoro === 1 ? '1 giorno di lavoro' : r.giorniLavoro + ' giorni di lavoro') + (r.oreLavoro ? ' (' + num(r.oreLavoro) + ' ore)' : ''));
+  if (r.voce === 'straordinario') p.push(oreTesto(r.ore, r.minuti));
+  if (r.voce === 'recupero') p.push(fascia + oreTesto(r.ore, r.minuti));
   if (r.voce === 'straordinario') p.push(r.bancaOre > 0 ? 'in banca ore' : 'pagate in busta');
   if (r.voce === 'km') p.push(r.km + ' km · ' + r.descrizione);
   if (r.voce === 'spese') p.push(euro(r.euro) + ' · ' + r.descrizione);
@@ -834,7 +894,7 @@ async function caricaPiano() {
   d.persone.forEach((p) => {
     let n = 0;
     h += '<tr><td class="nome">' + esc(p.nome) + '</td>' + giorni.map((g) => {
-      const f = d.ferie.find((x) => x.utente === p.utente && x.dal <= g && x.al >= g), e = enteDi(d.ente, g), fine = fineSettimana(g) || (p.lavoro && p.lavoro.indexOf(dataDi(g).getUTCDay()) < 0);
+      const f = d.ferie.find((x) => x.utente === p.utente && x.dal <= g && x.al >= g), e = enteDi(d.ente, g), oP = orarioIl(p.orari, g), fine = fineSettimana(g) || (!!oP && oP.min === 0);
       if (f && !fine && !e) { if (!f.attesa) n++; return '<td class="' + (f.attesa ? 'fa' : 'fe') + '" title="' + esc((f.attesa ? 'Chieste, in attesa di risposta' : 'Ferie') + (f.codice ? ' · ' + f.codice : '')) + '">' + (f.tutta ? '' : '½') + (f.attesa ? '?' : '') + '</td>'; }
       return '<td class="' + (fine ? 'fine' : '') + '"' + (e ? ' style="background:' + ENTE[e.tipo][0] + '"' : '') + '></td>';
     }).join('') + '<td><b>' + (n || '') + '</b></td></tr>';
@@ -842,18 +902,66 @@ async function caricaPiano() {
   $('pi-griglia').innerHTML = d.persone.length ? h + '</tbody></table>' : '<p class="vuoto">Nessun collega attivo.</p>';
   $('pi-legenda').innerHTML = '<div class="legenda"><span><i style="background:#e02020"></i>Ferie approvate</span><span><i style="background:#f6b3b3"></i>Ferie chieste, in attesa (?)</span><span><i style="background:#f0f1f3"></i>Sabato, domenica e giorni in cui non lavora</span>' + vociLegenda(d.ente) + '</div>';
 }
+function oggiIso() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+/** La riga d'orario che vale oggi; se ce n'è solo una che comincia più avanti, quella. */
+function orarioAttuale(lista) {
+  const buone = (lista || []).filter((o) => !o.errore), oggi = oggiIso();
+  return buone.filter((o) => o.dal <= oggi).slice(-1)[0] || buone[0] || null;
+}
+function descriviAttuale(lista) {
+  const o = orarioAttuale(lista), rotte = (lista || []).filter((x) => x.errore).length;
+  return (o ? 'Orario dal ' + gg(o.dal) + ': ' + esc(o.testo) : '<b style="color:#b00020">orario da scrivere</b>') + (rotte ? ' <b style="color:#b00020">· una riga del foglio non si legge</b>' : '');
+}
 async function caricaPersone() {
   $('pe-righe').innerHTML = '<tr><td colspan="6" class="vuoto">Carico&hellip;</td></tr>';
   let l; try { l = await server('elencoPersone', S.token); } catch (e) { $('pe-righe').innerHTML = ''; return; }
   S.persone = l;
+  const senza = l.filter((p) => p.attiva && !orarioAttuale(p.orari));
+  $('pe-senza-orario').innerHTML = senza.length ? '<b style="color:#b00020">' + (senza.length === 1 ? '1 collega attivo non ha' : senza.length + ' colleghi attivi non hanno') + " l'orario</b>: finché manca non possono segnare ferie, permessi e recuperi (" + senza.map((p) => esc(p.nome)).join(', ') + '). Si scrive col pulsante «Orario».' : '';
   $('pe-righe').innerHTML = l.map((p) => {
     const stato = !p.attiva ? 'disattivato' : p.senzaPassword ? 'senza password' : p.bloccata ? 'bloccato per tentativi sbagliati' : p.cambia ? 'password provvisoria' + (p.scade ? ', vale fino al ' + gg(p.scade) : '') : 'attivo';
-    return '<tr><td>' + esc(p.nome) + (p.ruolo === 'amministrazione' ? ' <span class="chiuso">Amministrazione</span>' : p.ruolo === 'direttore' ? ' <span class="chiuso">Direttore</span>' : '') + '</td><td>' + esc(p.utente) + '<br><span class="aiuto">' + (p.email ? esc(p.email) : 'nessuna mail') + '<br>' + (p.orario ? 'Orario: ' + ['lun', 'mar', 'mer', 'gio', 'ven', 'sab'].map((x, i) => p.orario[i] ? x + ' ' + num(p.orario[i]) : '').filter(String).join(' · ') : 'orario non letto: lun-ven') + '</span></td><td>' + stato + '</td><td>' + esc(p.ultimoAccesso || 'mai') + '</td><td style="white-space:nowrap">' + (p.bancaOre.impostato ? '<b>' + num(p.bancaOre.saldo) + '</b> <span class="aiuto">dal ' + gg(p.bancaOre.dal) + '</span>' : '<span class="aiuto">da scrivere</span>') + '</td><td style="white-space:nowrap">' +
+    return '<tr><td>' + esc(p.nome) + (p.ruolo === 'amministrazione' ? ' <span class="chiuso">Amministrazione</span>' : p.ruolo === 'direttore' ? ' <span class="chiuso">Direttore</span>' : '') + '</td><td>' + esc(p.utente) + '<br><span class="aiuto">' + (p.email ? esc(p.email) : 'nessuna mail') + '<br>' + descriviAttuale(p.orari) + '</span></td><td>' + stato + '</td><td>' + esc(p.ultimoAccesso || 'mai') + '</td><td style="white-space:nowrap">' + (p.bancaOre.impostato ? '<b>' + num(p.bancaOre.saldo) + '</b> <span class="aiuto">dal ' + gg(p.bancaOre.dal) + '</span>' : '<span class="aiuto">da scrivere</span>') + '</td><td style="white-space:nowrap">' +
       '<button class="piccolo secondario" data-vedi="' + esc(p.utente) + '">Vedi il mese</button> <button class="piccolo muto" data-saldo="' + esc(p.utente) + '">Saldo</button> ' +
       '<button class="piccolo secondario" data-pw="' + esc(p.utente) + '">Nuova password</button> <button class="piccolo muto" data-mail="' + esc(p.utente) + '">Mail</button> <button class="piccolo muto" data-orario="' + esc(p.utente) + '">Orario</button> ' +
       (p.utente === S.io.utente ? '' : '<button class="piccolo muto" data-attiva="' + esc(p.utente) + '" data-valore="' + (p.attiva ? '0' : '1') + '">' + (p.attiva ? 'Disattiva' : 'Riattiva') + '</button>') + '</td></tr>';
   }).join('');
 }
+// ---------------------------------------------------------------- l'orario di un collega (solo Amministrazione)
+const GG_ORARIO = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
+function campiGiorni(pref, sett) {
+  return GG_ORARIO.map((n, i) => '<div><label>' + n + '</label><input id="' + pref + i + '" autocomplete="off" placeholder="8 oppure 8:00-12:00, 13:00-17:00" value="' + esc(sett ? testoGiorno(sett[i]) : '') + '"></div>').join('');
+}
+function apriOrario(u) {
+  const p = S.persone.find((x) => x.utente === u);
+  S.orarioDi = u;
+  $('or-titolo').textContent = 'Orario di ' + p.nome;
+  $('or-storia').innerHTML = p.orari.length ? '<ul style="margin:0 0 8px;padding-left:20px">' + p.orari.map((o) => '<li>dal <b>' + gg(o.dal) + '</b>: ' + (o.errore ? '<span style="color:#b00020">riga scritta male nel foglio, non conta (' + esc(o.errore) + ')</span>' : esc(o.testo)) + ' <span class="aiuto">· ' + esc(o.fonte || '') + (o.scrittoDa ? ' · ' + esc(o.scrittoDa) + (o.scrittoIl ? ' ' + esc(o.scrittoIl) : '') : '') + '</span></li>').join('') + '</ul>'
+    : '<p class="aiuto"><b>Nessun orario scritto</b>: finché manca, ' + esc(p.nome) + ' non può segnare ferie, permessi e recuperi.</p>';
+  const ult = (p.orari || []).filter((o) => !o.errore).slice(-1)[0];
+  $('or-dal').value = oggiIso();
+  $('or-a').innerHTML = campiGiorni('or-a', ult && ult.a);
+  $('or-b').innerHTML = campiGiorni('or-b', ult && ult.b);
+  $('or-alterna').checked = !!(ult && ult.b);
+  $('or-b').classList.toggle('nascosto', !$('or-alterna').checked);
+  $('or-fonte').value = ''; $('or-errore').textContent = '';
+  $('or-pannello').classList.remove('nascosto');
+  $('or-pannello').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('or-alterna').addEventListener('change', () => $('or-b').classList.toggle('nascosto', !$('or-alterna').checked));
+$('or-chiudi').addEventListener('click', () => $('or-pannello').classList.add('nascosto'));
+$('or-salva').addEventListener('click', async () => {
+  const b = $('or-salva'), u = S.orarioDi;
+  const giorni = GG_ORARIO.map((x, i) => val('or-a' + i)), sb = $('or-alterna').checked ? GG_ORARIO.map((x, i) => val('or-b' + i)) : null;
+  $('or-errore').textContent = '';
+  if (!val('or-dal')) { $('or-errore').textContent = 'Scrivi da che giorno vale.'; return; }
+  b.disabled = true;
+  try {
+    await server('impostaOrario', S.token, u, { dal: val('or-dal'), giorni: giorni, b: sb, fonte: val('or-fonte') });
+    avviso('Orario salvato.');
+    await caricaPersone();
+    apriOrario(u);
+  } catch (e) { $('or-errore').textContent = e.message; } finally { b.disabled = false; }
+});
 $('b-storico').addEventListener('click', async () => {
   const link = $('st-link').value.trim();
   if (!link) { avviso('Incolla prima il link del file.', 'err'); return; }
@@ -868,7 +976,7 @@ $('b-storico').addEventListener('click', async () => {
   try {
     const r = await server('caricaStorico', S.token, link);
     $('st-esito').innerHTML = '<b>Caricato.</b> ' + r.giorni + ' giorni con un codice, ' + r.mesi + ' righe di mesi, ' + r.persone + ' colleghi; mesi da ' + esc(r.caricati[0]) + ' a ' + esc(r.caricati[r.caricati.length - 1]) + '.'
-      + (r.creati ? ' Creati senza password: ' + r.creati + '.' : '') + (r.saldi ? ' Saldi della banca ore scritti: ' + r.saldi + '.' : '') + (r.orari ? ' Orari letti dal registro: ' + r.orari + '.' : '')
+      + (r.creati ? ' Creati senza password: ' + r.creati + '.' : '') + (r.saldi ? ' Saldi della banca ore scritti: ' + r.saldi + '.' : '') + (r.orari ? ' Orari presi dal foglio «Persone» del registro per chi non li aveva: ' + r.orari + ' (controllali in «Colleghi»).' : '')
       + (r.fuoriTabella.length ? '<br>Codici che non sono nella tabella dei codici: <b>' + esc(r.fuoriTabella.join(', ')) + '</b> (si vedono con la scritta «non è nella tabella dei codici»).' : '')
       + (r.saltati.length ? '<br>Non letti: ' + esc(r.saltati.join('; ')) + '.' : '');
     caricaPersone();
@@ -904,13 +1012,7 @@ $('pe-righe').addEventListener('click', async (ev) => {
     return;
   }
   const ora = ev.target.dataset.orario;
-  if (ora) {
-    const p = S.persone.find((x) => x.utente === ora);
-    const o = prompt('Ore di lavoro di ' + p.nome + ' da lunedì a sabato, separate da spazi (0 nei giorni in cui non lavora). Di solito si leggono dal registro quando carichi lo storico, e ricaricandolo tornano quelle del registro.', (p.orario || [8, 8, 8, 8, 8, 0]).map(num).join(' '));
-    if (o === null) return;
-    try { await server('impostaOrario', S.token, ora, o.trim().split(/\s+/)); avviso('Orario salvato.'); caricaPersone(); } catch (err) {}
-    return;
-  }
+  if (ora) { apriOrario(ora); return; }
   const ml = ev.target.dataset.mail;
   if (ml) {
     const p = S.persone.find((x) => x.utente === ml);
