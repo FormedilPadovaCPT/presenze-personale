@@ -172,6 +172,7 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
       <div class="azioni"><button type="submit">Entra</button></div>
     </form>
     <p class="aiuto" style="margin-top:14px">Hai dimenticato la password? Chiedi all'Amministrazione: te ne dà una nuova.</p>
+    <p class="aiuto" style="margin-top:8px">È la prima volta? Leggi <a id="link-guida" href="https://formedilpadovacpt.github.io/presenze-personale/come-si-usa/" target="_blank" rel="noopener">come si usa l'app &#8599;</a>: due minuti, con le figure.</p>
   </section>
 
   <section id="v-cambio" class="scheda centro nascosto">
@@ -475,6 +476,8 @@ $('b-esci').addEventListener('click', async () => { const t = S.token; fineSessi
 
 // ---------------------------------------------------------------- schede
 const BACHECA = 'https://formedilpadova.netlify.app/';
+// La guida per i colleghi sta accanto alla pagina dei colleghi, sempre all'ultima versione (16/12/2026, chiesta dall'utente).
+const GUIDA = 'https://formedilpadovacpt.github.io/presenze-personale/come-si-usa/';
 // Ultime notizie della bacheca delle RSU, in sola lettura: solo comunicati e avvisi, mai le segnalazioni.
 // La chiave è quella pubblica che la bacheca stessa usa nella sua pagina (sola lettura per chi non è delle RSU).
 const BACHECA_DATI = 'https://xktflrhnmklnrrpcscjk.supabase.co/rest/v1/';
@@ -513,6 +516,7 @@ function disegnaNav() {
   s.push(['password', 'La mia password']);
   // La bacheca è delle RSU e resta un'app a sé: qui solo il collegamento (deciso dall'utente il 16/12/2026).
   $('nav').innerHTML = s.map(([k, t]) => '<button data-scheda="' + k + '">' + t + '</button>').join('') +
+    '<a class="fuori" href="' + GUIDA + '" target="_blank" rel="noopener">Come si usa &#8599;</a>' +
     '<a class="fuori" href="' + BACHECA + '" target="_blank" rel="noopener">Bacheca sindacale &#8599;</a>';
 }
 $('nav').addEventListener('click', (ev) => { const b = ev.target.closest('[data-scheda]'); if (b) { S.vedi = null; apri(b.dataset.scheda); } });
