@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="it">
+<head><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#e7500f"><meta name="robots" content="noindex"><script>
+window.google = { script: { get run() {
+  let ok = () => {}, ko = () => {};
+  const p = new Proxy({}, { get: (t, k) => {
+    if (k === 'withSuccessHandler') return (f) => { ok = f; return p; };
+    if (k === 'withFailureHandler') return (f) => { ko = f; return p; };
+    return (...arg) => fetch("https://script.google.com/macros/s/AKfycbynGQGqRWUc8sqqQB1WM0fWJnuaA55KncSfj9K9bh_OLzKyqiU9Wsr-mwWJenfhuP4E0g/exec", { method: 'POST', credentials: 'omit', redirect: 'follow', body: JSON.stringify({ fn: k, arg }) })
+      .then((r) => { if (!r.ok) throw new Error('risposta ' + r.status); return r.json(); })
+      .then((r) => (r.errore ? ko(new Error(r.errore)) : ok(r.valore)),
+            () => ko(new Error('Non riesco a raggiungere il registro: controlla la connessione e riprova.')));
+  } });
+  return p;
+} } };
+</script>
+<base target="_top">
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root { --ar: #e7500f; --ar2: #fdf1ea; --gr: #565c66; --ve: #95c22f; --riga: #e3e5e8; --fondo: #f5f6f7; --err: #b3261e; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Barlow, Arial, sans-serif; color: var(--gr); background: var(--fondo); font-size: 16px; line-height: 1.35; }
+.prototipo { background: #fff4c2; color: #6b5800; text-align: center; font-size: 13px; padding: 4px 8px; }
+header { background: #fff; border-bottom: 3px solid var(--ar); padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.marchio { font-weight: 800; color: var(--ar); letter-spacing: .02em; }
+.marchio small { display: block; font-weight: 600; color: var(--gr); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+.chi { font-size: 14px; text-align: right; }
+.chi button { margin-left: 6px; }
+main { max-width: 760px; margin: 0 auto; padding: 14px; }
+main.largo { max-width: 1240px; }
+.scheda { background: #fff; border: 1px solid var(--riga); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+h1 { color: var(--ar); font-size: 26px; margin: 4px 0 6px; font-weight: 800; }
+h2 { font-size: 19px; margin: 0 0 10px; color: #333; }
+label { display: block; font-weight: 600; color: #333; margin: 12px 0 4px; font-size: 15px; }
+.aiuto { font-size: 13px; color: var(--gr); font-weight: 400; }
+input, select, textarea { font: inherit; width: 100%; padding: 10px 11px; border: 1.5px solid #c9ccd1; border-radius: 8px; background: #fff; color: #222; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--ar); }
+textarea { min-height: 70px; resize: vertical; }
+.due { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+button { font: inherit; font-weight: 700; border: 0; border-radius: 8px; padding: 11px 18px; cursor: pointer; background: var(--ar); color: #fff; }
+button.secondario { background: #fff; color: var(--ar); border: 1.5px solid var(--ar); }
+button.piccolo { padding: 6px 11px; font-size: 14px; }
+button.muto { background: #fff; color: var(--gr); border: 1.5px solid #c9ccd1; }
+button:disabled { opacity: .5; cursor: default; }
+.azioni { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.schede-nav { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.schede-nav button { background: #fff; color: var(--gr); border: 1.5px solid var(--riga); }
+.schede-nav button.attiva { background: var(--ar); color: #fff; border-color: var(--ar); }
+.voci { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; }
+.voce-btn { background: #fff; color: #333; border: 1.5px solid var(--riga); border-radius: 12px; padding: 12px; text-align: left; display: flex; gap: 10px; align-items: center; font-weight: 600; font-size: 15px; line-height: 1.15; }
+.voce-btn:hover { border-color: var(--ar); }
+.ic { width: 38px; height: 38px; border-radius: 10px; background: var(--ar); flex: none; display: flex; align-items: center; justify-content: center; }
+.ic svg { width: 24px; height: 24px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.scelte { display: flex; gap: 8px; flex-wrap: wrap; }
+.scelta { border: 1.5px solid #c9ccd1; border-radius: 22px; padding: 8px 14px; background: #fff; color: #333; font-weight: 600; }
+.scelta.si { border-color: var(--ar); background: var(--ar2); color: var(--ar); }
+.avviso { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: #1f7a3a; color: #fff; padding: 11px 18px; border-radius: 10px; font-weight: 600; box-shadow: 0 4px 14px rgba(0,0,0,.2); max-width: 92vw; z-index: 9; }
+.avviso.err { background: var(--err); }
+.mese-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.mese-nav b { font-size: 20px; color: #333; text-transform: capitalize; }
+.chiuso { display: inline-block; background: #eceef1; color: var(--gr); border-radius: 12px; padding: 2px 10px; font-size: 13px; font-weight: 700; }
+.calendario { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 6px 0 12px; }
+.calendario .gs { text-align: center; font-size: 12px; font-weight: 700; color: #8a8f97; }
+.giorno { background: #fff; border: 1px solid var(--riga); border-radius: 8px; min-height: 46px; padding: 3px; font-size: 12px; }
+.giorno.fuori { background: transparent; border-color: transparent; }
+.giorno.fine { background: #f0f1f3; }
+.giorno .n { font-weight: 700; color: #444; }
+.segni { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 2px; }
+.segno { color: #fff; border-radius: 4px; padding: 0 4px; font-size: 11px; font-weight: 700; }
+.cal-testa { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 2px; }
+.cal-testa b { font-size: 17px; color: #333; text-transform: capitalize; }
+.cg { cursor: pointer; user-select: none; min-height: 50px; }
+.cg:hover { border-color: var(--ar); }
+.cg.oggi .n { color: var(--ar); text-decoration: underline; }
+.cg.preso { background: var(--sel, var(--ar)); border-color: var(--sel, var(--ar)); }
+.cg.preso .n { color: #fff; }
+.cg.preso .segno { outline: 1px solid #fff; }
+.giorno.ente { background: var(--ente); border-color: var(--ente); }
+.giorno .ente-t { display: block; font-size: 10px; font-weight: 700; color: #333; line-height: 1.1; margin-top: 1px; }
+.cg.ente-no { cursor: not-allowed; }
+.legenda { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: #555; margin: -4px 0 10px; }
+.legenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; border: 1px solid rgba(0,0,0,.15); }
+.piano { border-collapse: collapse; font-size: 12px; }
+.piano th, .piano td { border: 1px solid #d9dce0; padding: 0; text-align: center; min-width: 24px; height: 24px; }
+.piano th { background: #f5f6f7; font-weight: 700; }
+.piano th.nome, .piano td.nome { text-align: left; padding: 0 8px; white-space: nowrap; position: sticky; left: 0; background: #fff; min-width: 150px; }
+.piano th.nome { background: #f5f6f7; }
+.piano .fine { background: #f0f1f3; }
+.piano td.fe { background: #e02020; color: #fff; font-weight: 700; }
+.riepilogo-giorni { font-size: 14px; font-weight: 600; color: #333; min-height: 20px; }
+.msg-cal { font-size: 14px; font-weight: 600; margin-top: 6px; }
+.msg-cal.err { color: var(--err); }
+.msg-cal.attesa { color: #8a8f97; font-weight: 500; }
+.numeri { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.numero { background: #fff; border: 1px solid var(--riga); border-radius: 10px; padding: 7px 11px; font-size: 14px; }
+.numero b { color: #333; font-size: 17px; }
+.banca { background: #f3f8e8; border: 1px solid #d5e6b0; border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-size: 15px; }
+.vedi { background: #fff4ec; border: 1px solid #f3c6a8; border-radius: 10px; padding: 8px 12px; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+table.storico td { font-size: 14px; vertical-align: top; }
+table.storico td.cod { white-space: nowrap; }
+h3.sotto { font-size: 16px; margin: 18px 0 6px; color: #333; }
+.riga-seg { border: 1px solid var(--riga); border-left: 5px solid var(--ar); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; background: #fff; }
+.riga-seg .titolo { font-weight: 700; color: #333; }
+.riga-seg .det { font-size: 14px; }
+.riga-seg .piede { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; color: #8a8f97; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--riga); vertical-align: top; }
+th { color: #333; font-size: 13px; }
+td.cod { font-weight: 800; color: var(--ar); white-space: nowrap; }
+tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
+.vuoto { color: #8a8f97; font-style: italic; padding: 10px 0; }
+.nascosto { display: none !important; }
+.centro { max-width: 420px; margin: 30px auto; }
+.errore-campo { color: var(--err); font-size: 14px; margin-top: 8px; font-weight: 600; }
+@media (max-width: 520px) { .due { grid-template-columns: 1fr; } h1 { font-size: 22px; } .giorno { min-height: 40px; } }
+</style>
+<title>Presenze - FORMEDIL PADOVA</title></head>
+<body>
+<div class="prototipo nascosto" id="striscia-prova">PROTOTIPO da provare: i dati sono di prova</div>
+<header>
+  <div class="marchio">FORMEDIL PADOVA<small>Presenze del personale</small></div>
+  <div class="chi nascosto" id="chi"><span id="chi-nome"></span><button class="piccolo muto" id="b-esci">Esci</button></div>
+</header>
+<main>
+  <section id="v-carico" class="scheda centro">Un momento&hellip;</section>
+
+  <section id="v-primo" class="scheda centro nascosto">
+    <h1>Primo avvio</h1>
+    <p>Non c'è ancora nessun account. Crea quello dell'Amministrazione: poi da lì si creano gli account dei colleghi.</p>
+    <label>Il tuo nome e cognome</label><input id="p-nome" autocomplete="name">
+    <label>Nome utente <span class="aiuto">per esempio bertin.patrizia</span></label><input id="p-utente" autocapitalize="none" autocomplete="username">
+    <label>Password <span class="aiuto">almeno 10 caratteri</span></label><input id="p-pw" type="password" autocomplete="new-password">
+    <label>Ripeti la password</label><input id="p-pw2" type="password" autocomplete="new-password">
+    <div class="azioni"><button id="b-primo">Crea e entra</button></div>
+  </section>
+
+  <section id="v-accesso" class="scheda centro nascosto">
+    <h1>Entra</h1>
+    <p>Usa il nome utente e la password che ti ha dato l'Amministrazione.</p>
+    <form id="f-accesso">
+      <label>Nome utente</label><input id="a-utente" autocapitalize="none" autocomplete="username">
+      <label>Password</label><input id="a-pw" type="password" autocomplete="current-password">
+      <div class="azioni"><button type="submit">Entra</button></div>
+    </form>
+    <p class="aiuto" style="margin-top:14px">Hai dimenticato la password? Chiedi all'Amministrazione: te ne dà una nuova.</p>
+  </section>
+
+  <section id="v-cambio" class="scheda centro nascosto">
+    <h1>Scegli la tua password</h1>
+    <p id="cambio-perche">La password che ti hanno dato è provvisoria: scegline una tua. Non la sa nessun altro.</p>
+    <label>Password di adesso</label><input id="c-vecchia" type="password" autocomplete="current-password">
+    <label>Nuova password <span class="aiuto">almeno 10 caratteri</span></label><input id="c-nuova" type="password" autocomplete="new-password">
+    <label>Ripeti la nuova password</label><input id="c-nuova2" type="password" autocomplete="new-password">
+    <div class="azioni"><button id="b-cambio">Salva la password</button><button class="muto nascosto" id="b-cambio-annulla">Annulla</button></div>
+  </section>
+
+  <section id="v-app" class="nascosto">
+    <nav class="schede-nav" id="nav"></nav>
+
+    <div id="t-segnala">
+      <div class="scheda" id="s-scegli">
+        <h2>Che cosa vuoi segnare?</h2>
+        <div class="voci" id="voci"></div>
+        <p class="aiuto" style="margin-top:12px">Le giornate di lavoro normali non si segnano: solo quello che cambia.</p>
+      </div>
+      <div class="scheda nascosto" id="s-modulo">
+        <h2 id="m-titolo"></h2>
+        <div id="m-campi"></div>
+        <div class="errore-campo" id="m-errore"></div>
+        <div class="azioni"><button id="b-salva">Invia</button><button class="muto" id="b-indietro">Annulla</button></div>
+      </div>
+    </div>
+
+    <div id="t-mese" class="nascosto">
+      <div class="scheda">
+        <div class="mese-nav"><button class="piccolo muto" data-sposta="-1">&lsaquo;</button><b id="mm-titolo"></b><button class="piccolo muto" data-sposta="1">&rsaquo;</button></div>
+        <div id="mm-chiuso"></div>
+        <div id="mm-banca"></div>
+        <div class="numeri" id="mm-numeri"></div>
+        <div class="calendario" id="mm-cal"></div>
+        <div id="mm-legenda"></div>
+        <div id="mm-elenco"></div>
+      </div>
+    </div>
+
+    <div id="t-tutte" class="nascosto">
+      <div class="scheda">
+        <div class="mese-nav"><button class="piccolo muto" data-sposta-adm="-1">&lsaquo;</button><b id="ad-titolo"></b><button class="piccolo muto" data-sposta-adm="1">&rsaquo;</button></div>
+        <div class="due">
+          <div><label>Persona</label><select id="ad-persona"><option value="">tutte</option></select></div>
+          <div><label>Mese</label><div class="azioni" style="margin-top:0"><button class="secondario" id="b-chiudi-mese"></button><a id="ad-foglio" target="_blank" class="aiuto" style="align-self:center">Apri il foglio</a></div></div>
+        </div>
+        <p class="aiuto" id="ad-stato"></p>
+        <div style="overflow-x:auto"><table><thead><tr><th>Persona</th><th>Dal</th><th>Al</th><th>Codice</th><th>Che cosa</th><th>Altro</th></tr></thead><tbody id="ad-righe"></tbody></table></div>
+      </div>
+    </div>
+
+    <div id="t-piano" class="nascosto">
+      <div class="scheda">
+        <div class="mese-nav"><button class="piccolo muto" data-sposta-piano="-1">&lsaquo;</button><b id="pi-titolo"></b><button class="piccolo muto" data-sposta-piano="1">&rsaquo;</button></div>
+        <p class="aiuto" id="pi-aiuto"></p>
+        <div id="pi-legenda"></div>
+        <div style="overflow-x:auto" id="pi-griglia"></div>
+      </div>
+    </div>
+
+    <div id="t-persone" class="nascosto">
+      <div class="scheda">
+        <h2>Colleghi con l'accesso</h2>
+        <p class="aiuto">Chi è «senza password» non può entrare. Con il pulsante qui sotto gli dai una password provvisoria uguale per tutti: al primo accesso la cambia, e dopo 15 giorni non vale più.</p>
+        <div class="azioni" style="margin:6px 0 10px"><button class="secondario" id="b-pw-tutti">Password provvisoria a chi non ce l'ha</button></div>
+        <div style="overflow-x:auto"><table><thead><tr><th>Nome</th><th>Nome utente</th><th>Stato</th><th>Ultimo accesso</th><th>Banca ore</th><th></th></tr></thead><tbody id="pe-righe"></tbody></table></div>
+      </div>
+      <div class="scheda">
+        <h2>Storico dal registro in Excel</h2>
+        <p class="aiuto">Porta nell'app il file condiviso del registro presenze, così ogni collega vede i suoi giorni, i rimborsi e la banca ore dell'anno. Il file va prima messo nel tuo Drive e aperto in Fogli Google e salvato con File → Salva come foglio Google; qui si incolla il link del foglio Google che nasce. Ci vuole circa mezzo minuto. I mesi del file sostituiscono quelli già caricati, gli altri restano. I colleghi che non hanno ancora l'accesso vengono creati senza password.</p>
+        <label>Link del file del registro, salvato come Foglio Google</label><input id="st-link" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/d/…">
+        <div class="azioni" style="margin-top:10px"><button id="b-storico">Carica lo storico</button></div>
+        <div id="st-esito" class="aiuto"></div>
+      </div>
+      <div class="scheda">
+        <h2>Nuovo collega</h2>
+        <div class="due">
+          <div><label>Nome e cognome</label><input id="n-nome"></div>
+          <div><label>Nome utente <span class="aiuto">es. rossi.mario</span></label><input id="n-utente" autocapitalize="none"></div>
+        </div>
+        <div class="due">
+          <div><label>Password provvisoria <span class="aiuto">almeno 10 caratteri</span></label><input id="n-pw" autocomplete="off"></div>
+          <div><label>Ruolo</label><select id="n-ruolo"><option value="dipendente">Dipendente</option><option value="amministrazione">Amministrazione</option></select></div>
+        </div>
+        <p class="aiuto">La password provvisoria si dà a voce o su un foglietto, mai per mail. Al primo accesso il collega ne sceglie una sua.</p>
+        <div class="azioni"><button id="b-nuova-persona">Crea l'accesso</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="avviso nascosto" id="avviso"></div>
+
+<script>
+const ICONE = {
+  ferie: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  permesso: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',
+  malattia: '<path d="M10 14.5V4a2 2 0 0 1 4 0v10.5a4 4 0 1 1-4 0z"/><path d="M12 9v7"/>',
+  straordinario: '<circle cx="11" cy="13" r="8"/><path d="M11 9v4l2 1.5M19 2v6M16 5h6"/>',
+  recupero: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 8v4l3 2"/>',
+  fuori: '<rect x="4" y="3" width="16" height="14" rx="2"/><path d="M4 11h16M7 21v-4M17 21v-4M8 14h.01M16 14h.01"/>',
+  km: '<path d="M5 17h14v-5l-2-5H7l-2 5z"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/><path d="M5 12h14"/>',
+  spese: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>'
+};
+const COLORI = { ferie: '#e02020', permesso: '#565c66', malattia: '#8b1e5a', straordinario: '#95c22f', recupero: '#2f7fb5', fuori: '#8a5cc2', km: '#c28a00', spese: '#1f7a3a' };
+const GRUPPO = { 'Ferie': '#e02020', 'Permessi': '#565c66', 'Malattia e infortunio': '#8b1e5a', 'Straordinario': '#95c22f', 'Altro': '#8a5cc2' };
+const num = (x) => String(Math.round(Number(x) * 100) / 100).replace('.', ',');
+function testoSaldo(b) {
+  if (!b) return '';
+  if (!b.impostato) return 'Banca ore: il saldo di partenza non è ancora stato scritto dall\'Amministrazione' + (b.entrate || b.recuperate ? '. Con l\'app: +' + num(b.entrate) + ' ore entrate, ' + num(b.recuperate) + ' recuperate.' : '.');
+  return 'Banca ore: <b>' + num(b.saldo) + ' ore</b> <span class="aiuto">(' + num(b.partenza) + ' al ' + gg(b.dal) + ' dal registro' + (b.entrate ? ', poi +' + num(b.entrate) + ' entrate' : '') + (b.recuperate ? ', ' + num(b.recuperate) + ' recuperate' : '') + ')</span>';
+}
+const BREVE = { ferie: 'Ferie', permesso: 'Perm.', malattia: 'Mal.', straordinario: 'Str.', recupero: 'Rec.', fuori: 'Fuori', km: 'Km', spese: '€' };
+const MESI = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const S = { token: '', io: null, catalogo: [], mese: '', meseAdm: '', voce: null, modifica: null, scelte: {}, tutte: null };
+
+function memoria(k, v) { try { if (v === undefined) return sessionStorage.getItem(k) || ''; if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { return ''; } }
+function oggiMese() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+// I giorni che valgono per tutti, coi colori della legenda del piano ferie.
+const ENTE = { festivita: ['#ffe14d', 'Festività', 'Fest.'], patrono: ['#ffc000', 'Santo patrono', 'Patr.'], chiusura: ['#5fcf8a', 'Chiusura della scuola', 'Chius.'], bancaore: ['#a9c1e8', 'Chiusura con banca ore', 'B.ore'], altro: ['#c9ccd1', 'Giorno dell\'ente', 'Ente'] };
+function enteDi(lista, iso) { return (lista || []).find((e) => e.data === iso); }
+function attrEnte(e) { return e ? ' style="--ente:' + ENTE[e.tipo][0] + '" title="' + esc(e.etichetta + (e.descrizione ? ': ' + e.descrizione : '')) + '"' : ''; }
+function vociLegenda(lista) { return [...new Set((lista || []).map((e) => e.tipo))].map((t) => '<span><i style="background:' + ENTE[t][0] + '"></i>' + ENTE[t][1] + '</span>').join(''); }
+function legendaEnte(lista) { const v = vociLegenda(lista); return v ? '<div class="legenda">' + v + '</div>' : ''; }
+function spostaMese(m, n) { let [y, mo] = m.split('-').map(Number); mo += n; while (mo < 1) { mo += 12; y--; } while (mo > 12) { mo -= 12; y++; } return y + '-' + String(mo).padStart(2, '0'); }
+function nomeMese(m) { const [y, mo] = m.split('-').map(Number); return MESI[mo - 1] + ' ' + y; }
+function gg(iso) { if (!iso) return ''; const [y, m, d] = iso.split('-'); return d + '/' + m + '/' + y; }
+function oreTesto(o, mi) { o = Number(o || 0); mi = Number(mi || 0); if (!mi) return o + (o === 1 ? ' ora' : ' ore'); if (!o) return mi + ' minuti'; return o + (o === 1 ? ' ora' : ' ore') + ' e ' + mi + ' minuti'; }
+function euro(x) { return Number(x).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
+
+let tAvviso = null;
+function avviso(testo, tipo) { const a = $('avviso'); a.textContent = testo; a.className = 'avviso' + (tipo === 'err' ? ' err' : ''); clearTimeout(tAvviso); tAvviso = setTimeout(() => a.classList.add('nascosto'), tipo === 'err' ? 6000 : 3000); }
+function pulisci(m) { return String(m || '').replace(/^(Error|Exception|Errore|Eccezione):\s*/i, ''); }
+
+function chiama(fn, ...arg) {
+  return new Promise((ok, ko) => google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[fn](...arg));
+}
+async function server(fn, ...arg) {
+  try { return await chiama(fn, ...arg); }
+  catch (e) {
+    const m = pulisci(e && e.message ? e.message : e);
+    if (m.startsWith('SESSIONE')) { fineSessione(); avviso(m.replace(/^SESSIONE:\s*/, ''), 'err'); }
+    else if (m.startsWith('CAMBIO')) { vista('cambio'); }
+    else avviso(m, 'err');
+    throw new Error(m);
+  }
+}
+
+function vista(nome) {
+  ['carico', 'primo', 'accesso', 'cambio', 'app'].forEach((v) => $('v-' + v).classList.toggle('nascosto', v !== nome));
+  $('chi').classList.toggle('nascosto', !(nome === 'app' && S.io));
+  $('b-cambio-annulla').classList.toggle('nascosto', !(S.io && !S.io.cambia));
+  window.scrollTo(0, 0);
+}
+function fineSessione() { S.token = ''; S.io = null; svuotaMesi(); memoria('pres_t', null); vista('accesso'); }
+
+// ---------------------------------------------------------------- avvio e accesso
+async function avvio() {
+  S.mese = oggiMese(); S.meseAdm = oggiMese();
+  try {
+    const st = await chiama('statoIniziale');
+    S.catalogo = st.catalogo;
+    $('striscia-prova').classList.toggle('nascosto', !st.prototipo);
+    disegnaVoci();
+    if (st.serveAmministratore) return vista('primo');
+    const t = memoria('pres_t');
+    if (t) {
+      try { S.token = t; S.io = await chiama('chiSono', t); return dentro(); }
+      catch (e) { S.token = ''; memoria('pres_t', null); }
+    }
+    vista('accesso');
+  } catch (e) { $('v-carico').textContent = 'Non riesco a partire: ' + pulisci(e.message || e); }
+}
+function entrato(r) { S.token = r.token; memoria('pres_t', r.token); S.io = { utente: r.utente, nome: r.nome, ruolo: r.ruolo, cambia: r.cambia }; dentro(); }
+function dentro() {
+  $('chi-nome').textContent = S.io.nome;
+  if (S.io.cambia) { $('cambio-perche').textContent = "La password che ti hanno dato è provvisoria: scegline una tua. Non la sa nessun altro."; return vista('cambio'); }
+  disegnaNav();
+  vista('app');
+  apri('segnala');
+  svuotaMesi(); datiMese(oggiMese()).catch(() => {});
+}
+$('f-accesso').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const b = ev.target.querySelector('button'); b.disabled = true;
+  try { const r = await server('entra', $('a-utente').value, $('a-pw').value); $('a-pw').value = ''; entrato(r); }
+  catch (e) {} finally { b.disabled = false; }
+});
+$('b-primo').addEventListener('click', async () => {
+  if ($('p-pw').value !== $('p-pw2').value) return avviso('Le due password non sono uguali.', 'err');
+  const b = $('b-primo'); b.disabled = true;
+  try { const r = await server('creaPrimoAmministratore', $('p-utente').value, $('p-nome').value, $('p-pw').value); $('p-pw').value = $('p-pw2').value = ''; entrato(r); }
+  catch (e) {} finally { b.disabled = false; }
+});
+$('b-cambio').addEventListener('click', async () => {
+  if ($('c-nuova').value !== $('c-nuova2').value) return avviso('Le due password nuove non sono uguali.', 'err');
+  const b = $('b-cambio'); b.disabled = true;
+  try {
+    await server('cambiaPassword', S.token, $('c-vecchia').value, $('c-nuova').value);
+    ['c-vecchia', 'c-nuova', 'c-nuova2'].forEach((i) => $(i).value = '');
+    S.io.cambia = false; avviso('Password salvata.'); dentro();
+  } catch (e) {} finally { b.disabled = false; }
+});
+$('b-cambio-annulla').addEventListener('click', () => vista('app'));
+$('b-esci').addEventListener('click', async () => { const t = S.token; fineSessione(); try { await chiama('esci', t); } catch (e) {} });
+
+// ---------------------------------------------------------------- schede
+function disegnaNav() {
+  const s = [['segnala', 'Segnala'], ['mese', 'Il mio mese']];
+  if (S.io.ruolo === 'amministrazione') s.push(['tutte', 'Tutte le segnalazioni'], ['piano', 'Piano ferie'], ['persone', 'Colleghi']);
+  else s.push(['piano', 'Piano ferie']);
+  s.push(['password', 'La mia password']);
+  $('nav').innerHTML = s.map(([k, t]) => '<button data-scheda="' + k + '">' + t + '</button>').join('');
+}
+$('nav').addEventListener('click', (ev) => { const k = ev.target.dataset.scheda; if (k) { S.vedi = null; apri(k); } });
+function apri(k) {
+  if (k === 'password') { $('cambio-perche').textContent = 'Per cambiare la tua password.'; return vista('cambio'); }
+  document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('attiva', b.dataset.scheda === k));
+  ['segnala', 'mese', 'tutte', 'piano', 'persone'].forEach((x) => $('t-' + x).classList.toggle('nascosto', x !== k));
+  document.querySelector('main').classList.toggle('largo', k === 'piano' || k === 'tutte');
+  if (k === 'segnala') { S.modifica = null; mostraScelta(); }
+  if (k === 'mese') caricaMese();
+  if (k === 'tutte') caricaTutte();
+  if (k === 'piano') caricaPiano();
+  if (k === 'persone') caricaPersone();
+}
+
+// ---------------------------------------------------------------- segnala
+function icona(k) { return '<span class="ic"><svg viewBox="0 0 24 24">' + ICONE[k] + '</svg></span>'; }
+function disegnaVoci() {
+  $('voci').innerHTML = S.catalogo.map((v) => '<button class="voce-btn" data-voce="' + v.chiave + '">' + icona(v.chiave) + '<span>' + esc(v.etichetta) + '</span></button>').join('');
+}
+$('voci').addEventListener('click', (ev) => { const b = ev.target.closest('[data-voce]'); if (b) apriModulo(b.dataset.voce, null); });
+function mostraScelta() { $('s-scegli').classList.remove('nascosto'); $('s-modulo').classList.add('nascosto'); }
+$('b-indietro').addEventListener('click', () => { if (S.modifica) { S.modifica = null; apri('mese'); } else mostraScelta(); });
+
+function opzioniOre(sel) { let h = ''; for (let i = 0; i <= 12; i++) h += '<option' + (String(sel) === String(i) ? ' selected' : '') + '>' + i + '</option>'; return h; }
+function opzioniMinuti(sel) { return [0, 15, 20, 30, 40, 45].map((m) => '<option' + (String(sel) === String(m) ? ' selected' : '') + '>' + m + '</option>').join(''); }
+function campoOre(r) {
+  return '<div class="due"><div><label>Ore</label><select id="f-ore">' + opzioniOre(r ? r.ore : 0) + '</select></div><div><label>Minuti</label><select id="f-minuti">' + opzioniMinuti(r ? r.minuti : 0) + '</select></div></div>';
+}
+function apriModulo(chiave, r) {
+  const v = S.catalogo.find((x) => x.chiave === chiave);
+  S.voce = v; S.modifica = r; S.scelte = {};
+  $('m-titolo').innerHTML = icona(chiave).replace('class="ic"', 'class="ic" style="display:inline-flex;vertical-align:middle;margin-right:8px"') + esc(v.etichetta) + (r ? ' <span class="chiuso">modifica</span>' : '');
+  let h = '';
+  if (v.tipi.length) {
+    h += '<label>' + (chiave === 'permesso' ? 'Che permesso?' : chiave === 'malattia' ? 'Di che assenza si tratta?' : 'Che attività?') + '</label><div class="scelte" data-gruppo="tipo">' +
+      v.tipi.map((t) => '<button type="button" class="scelta' + (r && r.tipo === t ? ' si' : '') + '" data-valore="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>';
+    if (r) S.scelte.tipo = r.tipo;
+  }
+  h += '<label>' + (v.unGiorno ? 'Tocca il giorno' : 'Tocca i giorni sul calendario') + ' <span class="aiuto">' + (v.unGiorno ? 'si colora' : 'si colorano; toccali di nuovo per toglierli') + '</span></label><div id="f-cal"></div><div class="riepilogo-giorni" id="f-giorni"></div><div class="msg-cal" id="f-msg"></div>';
+  if (v.giornata) {
+    const tutta = r ? r.tutta : true;
+    S.scelte.tutta = tutta;
+    h += '<label>È tutta la giornata?</label><div class="scelte" data-gruppo="tutta"><button type="button" class="scelta' + (tutta ? ' si' : '') + '" data-valore="si">Sì, tutta la giornata</button><button type="button" class="scelta' + (!tutta ? ' si' : '') + '" data-valore="no">No, solo qualche ora</button></div>';
+    h += '<div id="f-blocco-ore" class="' + (tutta ? 'nascosto' : '') + '">' + campoOre(r) + '<p class="aiuto">Mezza giornata = 4 ore. Se tocchi più giorni, le ore valgono per ciascun giorno.</p></div>';
+  }
+  if (v.ore) h += campoOre(r);
+  if (chiave === 'straordinario') {
+    const dest = r ? (r.bancaOre > 0 ? 'banca' : 'pagato') : '';
+    if (dest) S.scelte.destinazione = dest;
+    h += '<label>Queste ore come le vuoi?</label><div class="scelte" data-gruppo="destinazione"><button type="button" class="scelta' + (dest === 'banca' ? ' si' : '') + '" data-valore="banca">In banca ore: le recupero più avanti</button><button type="button" class="scelta' + (dest === 'pagato' ? ' si' : '') + '" data-valore="pagato">Pagate in busta</button></div>';
+  }
+  if (chiave === 'straordinario' || chiave === 'recupero' || chiave === 'permesso') h += '<div class="banca" id="f-saldo">' + (S.banca ? testoSaldo(S.banca) : 'Banca ore: carico il saldo&hellip;') + '</div>';
+  if (v.km) h += '<div class="due"><div><label>Chilometri</label><input id="f-km" inputmode="numeric" value="' + (r ? r.km : '') + '" placeholder="45"></div><div><label>Da dove a dove?</label><input id="f-desc" value="' + esc(r ? r.descrizione : '') + '" placeholder="Padova - Stanghella e ritorno"></div></div>';
+  if (v.euro) h += '<div class="due"><div><label>Importo in euro</label><input id="f-euro" inputmode="decimal" value="' + (r ? String(r.euro).replace('.', ',') : '') + '" placeholder="12,50"></div><div><label>Che spesa?</label><input id="f-desc" value="' + esc(r ? r.descrizione : '') + '" placeholder="parcheggio"></div></div><p class="aiuto">Lo scontrino si consegna all\'Amministrazione.</p>';
+  if (chiave === 'malattia') h += '<p class="aiuto">Bastano i giorni: il motivo non si scrive.</p>';
+  h += '<label>Note per l\'Amministrazione <span class="aiuto">se serve</span></label><textarea id="f-note">' + esc(r ? r.note : '') + '</textarea>';
+  $('m-campi').innerHTML = h;
+  S.cal = { mese: r ? r.dal.slice(0, 7) : S.mese, scelti: new Set(r ? giorniTra(r.dal, r.al) : []), gia: null };
+  disegnaCalScelta();
+  $('m-errore').textContent = '';
+  $('b-salva').textContent = r ? 'Salva la modifica' : 'Invia';
+  $('s-scegli').classList.add('nascosto'); $('s-modulo').classList.remove('nascosto');
+  window.scrollTo(0, 0);
+}
+// ---------------------------------------------------------------- calendario a caselle
+function isoDi(d) { return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); }
+function dataDi(iso) { const [y, m, g] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, g)); }
+function giorniTra(a, b) { const out = []; for (const d = dataDi(a); isoDi(d) <= b; d.setUTCDate(d.getUTCDate() + 1)) out.push(isoDi(d)); return out; }
+function fineSettimana(iso) { const g = dataDi(iso).getUTCDay(); return g === 0 || g === 6; }
+/** Giorni toccati -> periodi: i giorni attaccati (anche a cavallo di sabato e domenica) fanno un periodo solo; con unoAUno ogni giorno è un periodo. */
+function periodiDaGiorni(giorni, unoAUno) {
+  const out = [];
+  [...giorni].sort().forEach((g) => {
+    const ult = out[out.length - 1];
+    if (ult && !unoAUno && giorniTra(ult.al, g).slice(1, -1).every(fineSettimana)) { ult.al = g; return; }
+    out.push({ dal: g, al: g });
+  });
+  return out;
+}
+/** Ferie e permessi non si segnano nei giorni che valgono già per tutti. */
+function enteBloccato(iso) { const e = S.cal.gia && enteDi(S.cal.gia.ente, iso); return (S.voce.chiave === 'ferie' || S.voce.chiave === 'permesso') && e ? e : null; }
+function unoAUno() { return !!(S.voce.giornata && S.scelte.tutta === false); }
+function testoPeriodo(p) { return p.dal === p.al ? gg(p.dal) : 'dal ' + gg(p.dal) + ' al ' + gg(p.al); }
+function riepilogoGiorni() {
+  const n = S.cal.scelti.size;
+  $('f-giorni').textContent = !n ? 'Nessun giorno scelto.' : (n === 1 ? '1 giorno: ' : n + ' giorni: ') + periodiDaGiorni(S.cal.scelti, unoAUno()).map(testoPeriodo).join(', ');
+}
+function disegnaCalScelta() {
+  const m = S.cal.mese, [y, mo] = m.split('-').map(Number);
+  const giorni = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const vuoti = (new Date(Date.UTC(y, mo - 1, 1)).getUTCDay() + 6) % 7;
+  const ora = new Date(), oggi = isoDi(new Date(Date.UTC(ora.getFullYear(), ora.getMonth(), ora.getDate())));
+  const gia = S.cal.gia && S.cal.gia.mese === m ? S.cal.gia : null;
+  let h = '<div class="cal-testa"><button type="button" class="piccolo muto" data-cal="-1">&lsaquo;</button><b>' + nomeMese(m) + '</b><button type="button" class="piccolo muto" data-cal="1">&rsaquo;</button></div>';
+  if (gia && gia.chiuso) h += '<p class="aiuto"><span class="chiuso">Mese chiuso</span> In questo mese non si segna più: chiedi all\'Amministrazione.</p>';
+  h += '<div class="calendario" style="--sel:' + COLORI[S.voce.chiave] + '">' + ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'].map((g) => '<div class="gs">' + g + '</div>').join('');
+  for (let i = 0; i < vuoti; i++) h += '<div class="giorno fuori"></div>';
+  for (let g = 1; g <= giorni; g++) {
+    const iso = m + '-' + String(g).padStart(2, '0');
+    const segni = gia ? gia.righe.filter((r) => r.dal <= iso && r.al >= iso && !(S.modifica && r.id === S.modifica.id)) : [];
+    const e = gia && enteDi(gia.ente, iso), preso = S.cal.scelti.has(iso);
+    h += '<div class="giorno cg' + (fineSettimana(iso) ? ' fine' : '') + (preso ? ' preso' : e ? ' ente' : '') + (enteBloccato(iso) ? ' ente-no' : '') + (iso === oggi ? ' oggi' : '') + '"' + (!preso ? attrEnte(e) : '') + ' data-giorno="' + iso + '"><div class="n">' + g + '</div>' + (e ? '<span class="ente-t">' + ENTE[e.tipo][2] + '</span>' : '') + '<div class="segni">' +
+      segni.map((r) => '<span class="segno" style="background:' + COLORI[r.voce] + '">' + BREVE[r.voce] + '</span>').join('') + '</div></div>';
+  }
+  $('f-cal').innerHTML = h + '</div>' + (gia ? legendaEnte(gia.ente) : '');
+  riepilogoGiorni();
+  if (!gia) caricaGia(m);
+}
+/** I dati di un mese del collega, chiesti una volta sola: ogni chiamata ad Apps Script costa un paio di secondi. Si svuota quando si salva o si elimina. */
+const CACHE_MESI = {};
+function datiMese(m) {
+  if (!CACHE_MESI[m]) CACHE_MESI[m] = chiama('mieSegnalazioni', S.token, m).catch((e) => { delete CACHE_MESI[m]; throw e; });
+  return CACHE_MESI[m];
+}
+function svuotaMesi() { Object.keys(CACHE_MESI).forEach((k) => delete CACHE_MESI[k]); }
+function msgCal(testo, tipo) { const el = $('f-msg'); if (el) { el.textContent = testo || ''; el.className = 'msg-cal' + (tipo ? ' ' + tipo : ''); } }
+async function caricaGia(m) {
+  if (S.cal && S.cal.mese === m) msgCal('Un momento: carico i giorni già segnati…', 'attesa');
+  try {
+    const d = await datiMese(m);
+    S.banca = d.bancaOre;
+    if ($('f-saldo')) $('f-saldo').innerHTML = testoSaldo(S.banca);
+    if (S.cal && S.cal.mese === m && $('f-cal')) {
+      S.cal.gia = { mese: m, righe: d.righe, chiuso: d.chiuso, ente: d.ente };
+      const tolti = [...S.cal.scelti].filter((g) => g.slice(0, 7) === m && enteBloccato(g));
+      tolti.forEach((g) => S.cal.scelti.delete(g));
+      disegnaCalScelta();
+      msgCal(tolti.length ? (tolti.length === 1 ? 'Ho tolto il ' + gg(tolti[0]) : 'Ho tolto ' + tolti.map(gg).join(', ')) + ': vale già per tutti, non serve segnarlo.' : '', tolti.length ? 'err' : '');
+      datiMese(spostaMese(m, 1)).catch(() => {});
+    }
+  } catch (e) { if (S.cal && S.cal.mese === m) msgCal('Non riesco a leggere il mese: riprova fra poco.', 'err'); }
+}
+$('m-campi').addEventListener('click', (ev) => {
+  const cella = ev.target.closest('[data-giorno]');
+  if (cella) {
+    const iso = cella.dataset.giorno, c = S.cal.scelti, e = enteBloccato(iso);
+    if (e && !c.has(iso)) { msgCal('Il ' + gg(iso) + ' è ' + ENTE[e.tipo][1].toLowerCase() + ': vale già per tutti, non serve segnarlo.', 'err'); return; }
+    msgCal(S.cal.gia ? '' : 'Un momento: carico i giorni già segnati…', S.cal.gia ? '' : 'attesa');
+    if (S.voce.unGiorno) S.cal.scelti = new Set(c.has(iso) ? [] : [iso]);
+    else if (c.has(iso)) c.delete(iso); else c.add(iso);
+    return disegnaCalScelta();
+  }
+  const nav = ev.target.closest('[data-cal]');
+  if (nav) { S.cal.mese = spostaMese(S.cal.mese, +nav.dataset.cal); return disegnaCalScelta(); }
+  const b = ev.target.closest('.scelta'); if (!b) return;
+  const g = b.parentElement.dataset.gruppo;
+  b.parentElement.querySelectorAll('.scelta').forEach((x) => x.classList.toggle('si', x === b));
+  if (g === 'tipo') S.scelte.tipo = b.dataset.valore;
+  if (g === 'destinazione') S.scelte.destinazione = b.dataset.valore;
+  if (g === 'tutta') { S.scelte.tutta = b.dataset.valore === 'si'; $('f-blocco-ore').classList.toggle('nascosto', S.scelte.tutta); riepilogoGiorni(); }
+});
+const val = (id) => ($(id) ? $(id).value : '');
+$('b-salva').addEventListener('click', async () => {
+  const base = { voce: S.voce.chiave, tipo: S.scelte.tipo || '', tutta: S.scelte.tutta === true, ore: val('f-ore'), minuti: val('f-minuti'), km: val('f-km'), euro: val('f-euro'), descrizione: val('f-desc'), note: val('f-note'), destinazione: S.scelte.destinazione || '' };
+  const periodi = periodiDaGiorni(S.cal.scelti, unoAUno());
+  $('m-errore').textContent = '';
+  if (!periodi.length) { $('m-errore').textContent = 'Tocca almeno un giorno sul calendario.'; return; }
+  if (S.voce.chiave === 'straordinario' && !base.destinazione) { $('m-errore').textContent = 'Scegli se queste ore vanno in banca ore o le vuoi pagate.'; return; }
+  if (S.modifica && periodi.length > 1) { $('m-errore').textContent = 'In modifica si sceglie un periodo solo, di giorni attaccati.'; return; }
+  const b = $('b-salva'); b.disabled = true;
+  try {
+    if (S.modifica) await server('salvaSegnalazione', S.token, Object.assign({}, base, periodi[0], { id: S.modifica.id }));
+    else if (periodi.length === 1) await server('salvaSegnalazione', S.token, Object.assign({}, base, periodi[0]));
+    else await server('salvaSegnalazioni', S.token, periodi.map((p) => Object.assign({}, base, p)));
+    svuotaMesi();
+    avviso(S.modifica ? 'Modifica salvata.' : periodi.length > 1 ? 'Fatto: ' + periodi.length + ' segnalazioni inviate.' : 'Fatto: segnalazione inviata.');
+    S.mese = periodi[0].dal.slice(0, 7); S.modifica = null; apri('mese');
+  } catch (e) { $('m-errore').textContent = e.message; } finally { b.disabled = false; }
+});
+
+// ---------------------------------------------------------------- il mio mese
+document.querySelectorAll('[data-sposta]').forEach((b) => b.addEventListener('click', () => { S.mese = spostaMese(S.mese, +b.dataset.sposta); caricaMese(); }));
+function descrivi(r) {
+  const p = [];
+  if (r.tipo) p.push(r.tipo);
+  if (r.voce === 'ferie' || r.voce === 'permesso') p.push(r.tutta ? 'tutta la giornata' : oreTesto(r.ore, r.minuti));
+  if (r.voce === 'straordinario' || r.voce === 'recupero') p.push(oreTesto(r.ore, r.minuti));
+  if (r.voce === 'straordinario') p.push(r.bancaOre > 0 ? 'in banca ore' : 'pagate in busta');
+  if (r.voce === 'km') p.push(r.km + ' km · ' + r.descrizione);
+  if (r.voce === 'spese') p.push(euro(r.euro) + ' · ' + r.descrizione);
+  return p.join(' · ');
+}
+function periodo(r) { return r.dal === r.al ? gg(r.dal) : 'dal ' + gg(r.dal) + ' al ' + gg(r.al); }
+async function caricaMese() {
+  $('mm-titolo').textContent = nomeMese(S.mese);
+  $('mm-elenco').innerHTML = '<p class="vuoto">Carico&hellip;</p>';
+  let d;
+  try { d = S.vedi ? await server('mieSegnalazioni', S.token, S.mese, S.vedi.utente) : await datiMese(S.mese).catch((e) => server('mieSegnalazioni', S.token, S.mese)); } catch (e) { $('mm-elenco').innerHTML = ''; return; }
+  if (!d.chi.altro) S.banca = d.bancaOre;
+  $('mm-chiuso').innerHTML = (d.chi.altro ? '<p class="vedi"><span>Stai guardando il mese di <b>' + esc(d.chi.nome) + '</b>, in sola lettura.</span><button class="piccolo secondario" data-torna="1">Torna al mio mese</button></p>' : '') +
+    (d.chiuso ? '<p><span class="chiuso">Mese chiuso dall\'Amministrazione</span> Per cambiare qualcosa chiedi a lei.</p>' : '');
+  $('mm-banca').innerHTML = '<div class="banca">' + testoSaldo(d.bancaOre) + '</div>';
+  const t = d.riepilogo, n = [];
+  n.push('<span class="numero"><b>' + t.segnalazioni + '</b> segnalazioni</span>');
+  if (t.orePermesso) n.push('<span class="numero"><b>' + String(t.orePermesso).replace('.', ',') + '</b> ore di permesso</span>');
+  if (t.oreStraordinario) n.push('<span class="numero"><b>' + String(t.oreStraordinario).replace('.', ',') + '</b> ore di straordinario' + (t.oreInBanca ? ', ' + num(t.oreInBanca) + ' in banca' : '') + '</span>');
+  if (t.oreRecupero) n.push('<span class="numero"><b>' + String(t.oreRecupero).replace('.', ',') + '</b> ore recuperate</span>');
+  if (t.km) n.push('<span class="numero"><b>' + t.km + '</b> km</span>');
+  if (t.euro) n.push('<span class="numero"><b>' + euro(t.euro) + '</b> di spese</span>');
+  $('mm-numeri').innerHTML = n.join('');
+  disegnaCalendario(d.righe, d.ente, d.storico.giorni);
+  $('mm-elenco').innerHTML = ((d.righe.length || !d.storico.giorni.length) ? (d.righe.length ? d.righe.map((r) =>
+    '<div class="riga-seg" style="border-left-color:' + COLORI[r.voce] + '"><div class="titolo">' + esc(S.catalogo.find((v) => v.chiave === r.voce).etichetta) + '</div>' +
+    '<div class="det">' + esc(periodo(r)) + (descrivi(r) ? ' · ' + esc(descrivi(r)) : '') + '</div>' +
+    (r.note ? '<div class="det"><i>Nota: ' + esc(r.note) + '</i></div>' : '') +
+    '<div class="piede"><span>inviata il ' + esc(r.inserita) + (r.modificata ? ' · modificata il ' + esc(r.modificata) : '') + '</span><span>' +
+    (r.modificabile ? '<button class="piccolo secondario" data-modifica="' + esc(r.id) + '">Modifica</button> <button class="piccolo muto" data-elimina="' + esc(r.id) + '">Elimina</button>' : '') + '</span></div></div>'
+  ).join('') : '<p class="vuoto">Niente segnato in questo mese.</p>') : '') + disegnaStorico(d.storico);
+  S.righeMese = d.righe;
+}
+function disegnaStorico(st) {
+  const g = st.giorni, m = st.mese;
+  if (!g.length && !m) return '';
+  let h = '<h3 class="sotto">Dal registro presenze in Excel</h3><p class="aiuto">Quello che l\'Amministrazione ha scritto nel registro, così com\'è. Se qualcosa non torna, diglielo.</p>';
+  if (g.length) h += '<div style="overflow-x:auto"><table class="storico"><thead><tr><th>Giorno</th><th>Codice</th><th>Che cosa</th></tr></thead><tbody>' +
+    g.map((x) => '<tr><td>' + gg(x.data) + '</td><td class="cod"><span class="segno" style="background:' + (GRUPPO[x.gruppo] || GRUPPO.Altro) + '">' + esc(x.codice || '') + '</span></td><td>' + esc(x.descrizione) + (x.bancaOre ? ' · banca ore ' + (x.bancaOre > 0 ? '+' : '') + num(x.bancaOre) : '') + '</td></tr>').join('') + '</tbody></table></div>';
+  if (m) {
+    const v = [];
+    if (m.km) v.push('rimborsi km ' + euro(m.km));
+    if (m.pieDiLista) v.push('piè di lista ' + euro(m.pieDiLista));
+    if (m.giaPagati) v.push('già pagati ' + euro(m.giaPagati));
+    if (m.note) v.push('nota: ' + m.note);
+    if (v.length) h += '<p class="det">' + esc(v.join(' · ')) + '</p>';
+  }
+  return h;
+}
+function disegnaCalendario(righe, ente, storico) {
+  storico = storico || [];
+  const [y, m] = S.mese.split('-').map(Number);
+  const primo = new Date(y, m - 1, 1), giorni = new Date(y, m, 0).getDate();
+  const vuoti = (primo.getDay() + 6) % 7;
+  let h = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'].map((g) => '<div class="gs">' + g + '</div>').join('');
+  for (let i = 0; i < vuoti; i++) h += '<div class="giorno fuori"></div>';
+  for (let g = 1; g <= giorni; g++) {
+    const iso = S.mese + '-' + String(g).padStart(2, '0');
+    const dow = new Date(y, m - 1, g).getDay();
+    const qui = righe.filter((r) => r.dal <= iso && r.al >= iso), e = enteDi(ente, iso);
+    h += '<div class="giorno' + (dow === 0 || dow === 6 ? ' fine' : '') + (e ? ' ente' : '') + '"' + attrEnte(e) + '><div class="n">' + g + '</div>' + (e ? '<span class="ente-t">' + ENTE[e.tipo][2] + '</span>' : '') + '<div class="segni">' +
+      qui.map((r) => '<span class="segno" style="background:' + COLORI[r.voce] + '">' + BREVE[r.voce] + '</span>').join('') +
+      storico.filter((x) => x.data === iso).map((x) => '<span class="segno" title="' + esc(x.descrizione) + '" style="background:' + (GRUPPO[x.gruppo] || GRUPPO.Altro) + '">' + esc(String(x.codice || 'BO').split(/[ +]/)[0].slice(0, 6)) + '</span>').join('') + '</div></div>';
+  }
+  $('mm-cal').innerHTML = h;
+  $('mm-legenda').innerHTML = legendaEnte(ente);
+}
+$('mm-chiuso').addEventListener('click', (ev) => { if (ev.target.dataset.torna) { S.vedi = null; caricaMese(); } });
+$('mm-elenco').addEventListener('click', async (ev) => {
+  const mo = ev.target.dataset.modifica, el = ev.target.dataset.elimina;
+  if (mo) { const r = S.righeMese.find((x) => x.id === mo); apri('segnala'); apriModulo(r.voce, r); }
+  if (el) {
+    if (!confirm('Eliminare questa segnalazione?')) return;
+    try { await server('eliminaSegnalazione', S.token, el); svuotaMesi(); avviso('Segnalazione eliminata.'); caricaMese(); } catch (e) {}
+  }
+});
+
+// ---------------------------------------------------------------- Amministrazione
+document.querySelectorAll('[data-sposta-adm]').forEach((b) => b.addEventListener('click', () => { S.meseAdm = spostaMese(S.meseAdm, +b.dataset.spostaAdm); caricaTutte(); }));
+$('ad-persona').addEventListener('change', () => disegnaTutte());
+async function caricaTutte() {
+  $('ad-titolo').textContent = nomeMese(S.meseAdm);
+  $('ad-righe').innerHTML = '<tr><td colspan="6" class="vuoto">Carico&hellip;</td></tr>';
+  try { S.tutte = await server('segnalazioniMese', S.token, S.meseAdm); } catch (e) { $('ad-righe').innerHTML = ''; return; }
+  const scelta = $('ad-persona').value;
+  const nomi = [...new Map(S.tutte.righe.map((r) => [r.utente, r.nome])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  $('ad-persona').innerHTML = '<option value="">tutte</option>' + nomi.map(([u, n]) => '<option value="' + esc(u) + '"' + (u === scelta ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
+  $('ad-foglio').href = S.tutte.foglio;
+  disegnaTutte();
+}
+function disegnaTutte() {
+  const d = S.tutte, p = $('ad-persona').value;
+  $('b-chiudi-mese').textContent = d.chiuso ? 'Riapri il mese' : 'Chiudi il mese';
+  $('ad-stato').textContent = d.chiuso ? 'Il mese è chiuso: i colleghi non possono più cambiare le sue segnalazioni.' : 'Il mese è aperto: i colleghi possono ancora aggiungere, modificare ed eliminare.';
+  const righe = d.righe.filter((r) => !p || r.utente === p);
+  $('ad-righe').innerHTML = righe.length ? righe.map((r) => {
+    const altro = [];
+    if (r.bancaOre !== '') altro.push('banca ore ' + String(r.bancaOre).replace('.', ','));
+    if (r.km !== '') altro.push(r.km + ' km');
+    if (r.euro !== '') altro.push(euro(r.euro));
+    if (r.descrizione) altro.push(r.descrizione);
+    if (r.note) altro.push('nota: ' + r.note);
+    if (r.eliminata) altro.push('eliminata il ' + r.eliminata);
+    return '<tr class="' + (r.eliminata ? 'eliminata' : '') + '"><td>' + esc(r.nome) + '</td><td>' + gg(r.dal) + '</td><td>' + gg(r.al) + '</td><td class="cod">' + esc(r.codice) + '</td><td>' + esc(r.tipo || r.voceEtichetta) + '</td><td>' + esc(altro.join(' · ')) + '</td></tr>';
+  }).join('') : '<tr><td colspan="6" class="vuoto">Nessuna segnalazione.</td></tr>';
+}
+$('b-chiudi-mese').addEventListener('click', async () => {
+  const chiudi = !S.tutte.chiuso;
+  if (chiudi && !confirm('Chiudere ' + nomeMese(S.meseAdm) + '? I colleghi non potranno più cambiare le segnalazioni di questo mese.')) return;
+  try { await server('chiudiMese', S.token, S.meseAdm, chiudi); avviso(chiudi ? 'Mese chiuso.' : 'Mese riaperto.'); caricaTutte(); } catch (e) {}
+});
+document.querySelectorAll('[data-sposta-piano]').forEach((b) => b.addEventListener('click', () => { S.mesePiano = spostaMese(S.mesePiano || S.meseAdm, +b.dataset.spostaPiano); caricaPiano(); }));
+async function caricaPiano() {
+  const m = S.mesePiano = S.mesePiano || S.meseAdm;
+  $('pi-titolo').textContent = nomeMese(m);
+  $('pi-aiuto').innerHTML = S.io.ruolo === 'amministrazione'
+    ? 'Come il piano ferie in Excel: una riga per collega, in rosso le ferie segnate. Lo vedono anche i colleghi, senza i codici del registro. I giorni che valgono per tutti si scrivono nel foglio, scheda &laquo;Giorni dell\'ente&raquo;.'
+    : 'Le ferie di tutti i colleghi, come nel piano ferie in Excel. Si vedono solo le ferie: le altre assenze le vede solo l\'Amministrazione.';
+  $('pi-griglia').innerHTML = '<p class="vuoto">Carico&hellip;</p>';
+  let d; try { d = await server('pianoFerie', S.token, m); } catch (e) { $('pi-griglia').innerHTML = ''; return; }
+  const giorni = giorniTra(m + '-01', isoDi(new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0))));
+  const INIZ = ['D', 'L', 'M', 'M', 'G', 'V', 'S'];
+  let h = '<table class="piano"><thead><tr><th class="nome">Nominativo</th>' + giorni.map((g) => {
+    const e = enteDi(d.ente, g);
+    return '<th class="' + (fineSettimana(g) ? 'fine' : '') + '"' + (e ? ' style="background:' + ENTE[e.tipo][0] + '" title="' + esc(e.etichetta) + '"' : '') + '>' + (+g.slice(8)) + '<br>' + INIZ[dataDi(g).getUTCDay()] + '</th>';
+  }).join('') + '<th>Giorni</th></tr></thead><tbody>';
+  d.persone.forEach((p) => {
+    let n = 0;
+    h += '<tr><td class="nome">' + esc(p.nome) + '</td>' + giorni.map((g) => {
+      const f = d.ferie.find((x) => x.utente === p.utente && x.dal <= g && x.al >= g), e = enteDi(d.ente, g), fine = fineSettimana(g);
+      if (f && !fine && !e) { n++; return '<td class="fe"' + (f.codice ? ' title="' + esc(f.codice) + '"' : '') + '>' + (f.tutta ? '' : '½') + '</td>'; }
+      return '<td class="' + (fine ? 'fine' : '') + '"' + (e ? ' style="background:' + ENTE[e.tipo][0] + '"' : '') + '></td>';
+    }).join('') + '<td><b>' + (n || '') + '</b></td></tr>';
+  });
+  $('pi-griglia').innerHTML = d.persone.length ? h + '</tbody></table>' : '<p class="vuoto">Nessun collega attivo.</p>';
+  $('pi-legenda').innerHTML = '<div class="legenda"><span><i style="background:#e02020"></i>Ferie segnate</span><span><i style="background:#f0f1f3"></i>Sabato e domenica</span>' + vociLegenda(d.ente) + '</div>';
+}
+async function caricaPersone() {
+  $('pe-righe').innerHTML = '<tr><td colspan="6" class="vuoto">Carico&hellip;</td></tr>';
+  let l; try { l = await server('elencoPersone', S.token); } catch (e) { $('pe-righe').innerHTML = ''; return; }
+  S.persone = l;
+  $('pe-righe').innerHTML = l.map((p) => {
+    const stato = !p.attiva ? 'disattivato' : p.senzaPassword ? 'senza password' : p.bloccata ? 'bloccato per tentativi sbagliati' : p.cambia ? 'password provvisoria' + (p.scade ? ', vale fino al ' + gg(p.scade) : '') : 'attivo';
+    return '<tr><td>' + esc(p.nome) + (p.ruolo === 'amministrazione' ? ' <span class="chiuso">Amministrazione</span>' : '') + '</td><td>' + esc(p.utente) + '</td><td>' + stato + '</td><td>' + esc(p.ultimoAccesso || 'mai') + '</td><td style="white-space:nowrap">' + (p.bancaOre.impostato ? '<b>' + num(p.bancaOre.saldo) + '</b> <span class="aiuto">dal ' + gg(p.bancaOre.dal) + '</span>' : '<span class="aiuto">da scrivere</span>') + '</td><td style="white-space:nowrap">' +
+      '<button class="piccolo secondario" data-vedi="' + esc(p.utente) + '">Vedi il mese</button> <button class="piccolo muto" data-saldo="' + esc(p.utente) + '">Saldo</button> ' +
+      '<button class="piccolo secondario" data-pw="' + esc(p.utente) + '">Nuova password</button> ' +
+      (p.utente === S.io.utente ? '' : '<button class="piccolo muto" data-attiva="' + esc(p.utente) + '" data-valore="' + (p.attiva ? '0' : '1') + '">' + (p.attiva ? 'Disattiva' : 'Riattiva') + '</button>') + '</td></tr>';
+  }).join('');
+}
+$('b-storico').addEventListener('click', async () => {
+  const link = $('st-link').value.trim();
+  if (!link) { avviso('Incolla prima il link del file.', 'err'); return; }
+  const b = $('b-storico');
+  if (b.dataset.conferma !== link) {
+    b.dataset.conferma = link; b.textContent = 'Sì, carica lo storico da questo file';
+    $('st-esito').textContent = 'I mesi che il file contiene sostituiscono quelli già caricati. Premi di nuovo per confermare.';
+    return;
+  }
+  delete b.dataset.conferma; b.textContent = 'Carica lo storico';
+  b.disabled = true; $('st-esito').textContent = 'Sto leggendo il file, ci vuole circa mezzo minuto…';
+  try {
+    const r = await server('caricaStorico', S.token, link);
+    $('st-esito').innerHTML = '<b>Caricato.</b> ' + r.giorni + ' giorni con un codice, ' + r.mesi + ' righe di mesi, ' + r.persone + ' colleghi; mesi da ' + esc(r.caricati[0]) + ' a ' + esc(r.caricati[r.caricati.length - 1]) + '.'
+      + (r.creati ? ' Creati senza password: ' + r.creati + '.' : '') + (r.saldi ? ' Saldi della banca ore scritti: ' + r.saldi + '.' : '')
+      + (r.fuoriTabella.length ? '<br>Codici che non sono nella tabella dei codici: <b>' + esc(r.fuoriTabella.join(', ')) + '</b> (si vedono con la scritta «non è nella tabella dei codici»).' : '')
+      + (r.saltati.length ? '<br>Non letti: ' + esc(r.saltati.join('; ')) + '.' : '');
+    caricaPersone();
+  } catch (e) { $('st-esito').textContent = ''; }
+  b.disabled = false;
+});
+$('st-link').addEventListener('input', () => { const b = $('b-storico'); delete b.dataset.conferma; b.textContent = 'Carica lo storico'; });
+$('b-pw-tutti').addEventListener('click', async () => {
+  const senza = (S.persone || []).filter((p) => p.attiva && p.senzaPassword && !/\(prova\)/.test(p.nome));
+  if (!senza.length) { avviso('Tutti i colleghi attivi hanno già una password.'); return; }
+  const pw = prompt('Password provvisoria per i ' + senza.length + ' colleghi senza password (almeno 10 caratteri). La cambieranno al primo accesso.');
+  if (pw === null) return;
+  if (prompt('Scrivila di nuovo per conferma:') !== pw) { avviso('Le due password non sono uguali: non ho cambiato niente.', 'err'); return; }
+  try {
+    const r = await server('passwordProvvisoriaATutti', S.token, pw);
+    avviso('Fatto per ' + r.colleghi.length + ' colleghi. Vale fino al ' + gg(r.scade) + '.');
+    caricaPersone();
+  } catch (e) {}
+});
+$('pe-righe').addEventListener('click', async (ev) => {
+  const vd = ev.target.dataset.vedi, sa = ev.target.dataset.saldo;
+  if (vd) { const p = S.persone.find((x) => x.utente === vd); S.vedi = { utente: vd, nome: p ? p.nome : vd }; S.mese = S.mese || S.meseAdm; apri('mese'); return; }
+  if (sa) {
+    const p = S.persone.find((x) => x.utente === sa), b = p.bancaOre;
+    const o = prompt('Saldo della banca ore di ' + p.nome + ', in ore (per esempio 26 oppure -2,5):', b.impostato ? num(b.saldo) : '');
+    if (o === null) return;
+    const oggi = new Date(), dflt = String(oggi.getDate()).padStart(2, '0') + '/' + String(oggi.getMonth() + 1).padStart(2, '0') + '/' + oggi.getFullYear();
+    const d = prompt('Da che giorno vale questo saldo? (gg/mm/aaaa). Dal giorno dopo l\'app aggiunge e toglie da sola.', dflt);
+    if (d === null) return;
+    const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(d.trim());
+    if (!m) { avviso('Data non valida: scrivi gg/mm/aaaa.'); return; }
+    try { await server('impostaSaldoBancaOre', S.token, sa, o, m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0')); avviso('Saldo salvato.'); caricaPersone(); } catch (e) {}
+    return;
+  }
+  const u = ev.target.dataset.pw, a = ev.target.dataset.attiva;
+  if (u) {
+    const pw = prompt('Nuova password provvisoria per ' + u + ' (almeno 10 caratteri). Dalla a voce o su un foglietto.');
+    if (!pw) return;
+    try { await server('nuovaPasswordProvvisoria', S.token, u, pw); avviso('Password provvisoria salvata: al prossimo accesso ' + u + ' ne sceglie una sua.'); caricaPersone(); } catch (e) {}
+  }
+  if (a) {
+    const attiva = ev.target.dataset.valore === '1';
+    if (!attiva && !confirm('Disattivare ' + a + '? Non potrà più entrare; le sue segnalazioni restano.')) return;
+    try { await server('attivaPersona', S.token, a, attiva); avviso(attiva ? 'Riattivato.' : 'Disattivato.'); caricaPersone(); } catch (e) {}
+  }
+});
+$('b-nuova-persona').addEventListener('click', async () => {
+  const b = $('b-nuova-persona'); b.disabled = true;
+  try {
+    await server('creaPersona', S.token, $('n-utente').value, $('n-nome').value, $('n-ruolo').value, $('n-pw').value);
+    avviso('Accesso creato per ' + $('n-utente').value.trim().toLowerCase() + '.');
+    ['n-utente', 'n-nome', 'n-pw'].forEach((i) => $(i).value = '');
+    caricaPersone();
+  } catch (e) {} finally { b.disabled = false; }
+});
+
+avvio();
+</script>
+</body>
+</html>
