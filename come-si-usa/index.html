@@ -47,6 +47,12 @@ td:first-child { font-weight: 600; color: #33373d; width: 36%; }
 .scarica { display: inline-block; margin: 0 0 4mm; padding: 9px 16px; border-radius: 8px; border: 1.5px solid var(--ar); color: var(--ar); font-weight: 700; text-decoration: none; }
 footer { margin-top: 5mm; border-top: 1.5px solid var(--riga); padding-top: 2mm; display: flex; justify-content: space-between; gap: 4mm; font-size: 8.5pt; }
 @media print { .solo-schermo { display: none; } }
+.ascolta { background: var(--verdino); border-left: 4px solid var(--ve); border-radius: 8px; padding: 10px 14px; margin: 0 0 4mm; }
+.ascolta h3 { color: var(--gr); font-size: 12pt; margin-bottom: 2px; }
+.ascolta p { margin: 4px 0; }
+.ascolta audio { width: 100%; margin: 6px 0 2px; }
+.ascolta a { color: var(--ar); font-weight: 700; }
+.ascolta .nota { font-size: 9.5pt; opacity: .85; }
 @media screen {
   body { max-width: 860px; margin: 0 auto; padding: 16px 16px 40px; font-size: 17px; background: #fff; }
   header img { height: 48px; }
@@ -77,6 +83,14 @@ footer { margin-top: 5mm; border-top: 1.5px solid var(--riga); padding-top: 2mm;
 <h1>Le presenze, dal telefono</h1>
 <p class="sotto">Si segna solo quello che cambia: ferie, permessi, malattia, straordinari, uscite e rimborsi. Le giornate normali non si segnano.</p>
 <a class="scarica solo-schermo" href="come-si-usa.pdf" download>Scarica questa guida in PDF</a>
+
+<div class="ascolta solo-schermo">
+  <h3>Preferisci ascoltare?</h3>
+  <p>Due minuti di podcast che raccontano l'app.</p>
+  <audio controls preload="none" src="podcast.m4a">Il tuo telefono non riesce a riprodurre l'audio: <a href="podcast.m4a">scaricalo qui</a>.</audio>
+  <p><a href="presentazione.pdf" target="_blank">Sfoglia la presentazione</a>: l'app in 15 schermate.</p>
+  <p class="nota">Podcast e presentazione sono fatti con l'intelligenza artificiale: le figure del telefono sono disegni, non le schermate vere, e l'indirizzo giusto è quello qui sotto.</p>
+</div>
 
 <div class="riquadro">
   <h3>In breve</h3>
