@@ -245,7 +245,7 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
         <h2>Colleghi con l'accesso</h2>
         <p class="aiuto">Chi è «senza password» non può entrare. Con il pulsante qui sotto gli dai una password provvisoria uguale per tutti: al primo accesso la cambia, e dopo 15 giorni non vale più.</p>
         <div class="azioni" style="margin:6px 0 10px"><button class="secondario" id="b-pw-tutti">Password provvisoria a chi non ce l'ha</button></div>
-        <div style="overflow-x:auto"><table><thead><tr><th>Nome</th><th>Nome utente</th><th>Stato</th><th>Ultimo accesso</th><th>Banca ore</th><th></th></tr></thead><tbody id="pe-righe"></tbody></table></div>
+        <div style="overflow-x:auto"><table><thead><tr><th>Nome</th><th>Nome utente e mail</th><th>Stato</th><th>Ultimo accesso</th><th>Banca ore</th><th></th></tr></thead><tbody id="pe-righe"></tbody></table></div>
       </div>
       <div class="scheda">
         <h2>Storico dal registro in Excel</h2>
@@ -748,7 +748,9 @@ async function caricaDecidere() {
   const n = d.attesaAmministrazioneSenzaDirettore;
   $('de-aiuto').innerHTML = (S.io.ruolo === 'direttore' ? 'Qui arrivano le richieste dell\'Amministrazione.' : 'Qui arrivano le richieste dei colleghi, le più vecchie prima. Le tue le decide il Direttore.') +
     ' Per non approvare scrivi il motivo nella casella: il collega lo legge in &laquo;Le mie richieste&raquo;. La malattia si segna solo come vista.' +
-    (n ? '<br><b>' + (n === 1 ? 'Una richiesta dell\'Amministrazione aspetta' : n + ' richieste dell\'Amministrazione aspettano') + ' il Direttore, che non ha ancora l\'accesso:</b> crealo in &laquo;Colleghi&raquo; col ruolo Direttore.' : '');
+    ' A ogni richiesta nuova arriva una mail a ' + (S.io.ruolo === 'direttore' ? 'direzione@formedilpadova.it' : 'amministrazione@formedilpadova.it') + '; quando rispondi, la mail va al collega se in &laquo;Colleghi&raquo; c\'è la sua.' +
+    (n ? '<br><b>' + (n === 1 ? 'Una richiesta dell\'Amministrazione aspetta' : n + ' richieste dell\'Amministrazione aspettano') + ' il Direttore, che non ha ancora l\'accesso:</b> crealo in &laquo;Colleghi&raquo; col ruolo Direttore.' : '') +
+    (d.avvisoFallito ? '<br><b>Una mail di avviso non è partita</b> (' + esc(d.avvisoFallito.quando) + ': ' + esc(d.avvisoFallito.dettaglio) + '). Le richieste sono comunque qui: dillo a Renato.' : '');
   $('de-elenco').innerHTML = d.righe.length ? d.righe.map((r) => rigaSeg(r, { nome: r.nome, pulsanti: false, sotto:
     '<div class="decidi"><input maxlength="500" data-risp="' + esc(r.id) + '" placeholder="' + (r.stato === 'comunicata' ? 'Nota per il collega (se serve)' : 'Risposta per il collega (serve se non approvi)') + '">' +
     (r.stato === 'comunicata' ? '<button class="piccolo" data-esito="vista" data-id="' + esc(r.id) + '">Vista</button>'
@@ -835,9 +837,9 @@ async function caricaPersone() {
   S.persone = l;
   $('pe-righe').innerHTML = l.map((p) => {
     const stato = !p.attiva ? 'disattivato' : p.senzaPassword ? 'senza password' : p.bloccata ? 'bloccato per tentativi sbagliati' : p.cambia ? 'password provvisoria' + (p.scade ? ', vale fino al ' + gg(p.scade) : '') : 'attivo';
-    return '<tr><td>' + esc(p.nome) + (p.ruolo === 'amministrazione' ? ' <span class="chiuso">Amministrazione</span>' : p.ruolo === 'direttore' ? ' <span class="chiuso">Direttore</span>' : '') + '</td><td>' + esc(p.utente) + '</td><td>' + stato + '</td><td>' + esc(p.ultimoAccesso || 'mai') + '</td><td style="white-space:nowrap">' + (p.bancaOre.impostato ? '<b>' + num(p.bancaOre.saldo) + '</b> <span class="aiuto">dal ' + gg(p.bancaOre.dal) + '</span>' : '<span class="aiuto">da scrivere</span>') + '</td><td style="white-space:nowrap">' +
+    return '<tr><td>' + esc(p.nome) + (p.ruolo === 'amministrazione' ? ' <span class="chiuso">Amministrazione</span>' : p.ruolo === 'direttore' ? ' <span class="chiuso">Direttore</span>' : '') + '</td><td>' + esc(p.utente) + '<br><span class="aiuto">' + (p.email ? esc(p.email) : 'nessuna mail') + '</span></td><td>' + stato + '</td><td>' + esc(p.ultimoAccesso || 'mai') + '</td><td style="white-space:nowrap">' + (p.bancaOre.impostato ? '<b>' + num(p.bancaOre.saldo) + '</b> <span class="aiuto">dal ' + gg(p.bancaOre.dal) + '</span>' : '<span class="aiuto">da scrivere</span>') + '</td><td style="white-space:nowrap">' +
       '<button class="piccolo secondario" data-vedi="' + esc(p.utente) + '">Vedi il mese</button> <button class="piccolo muto" data-saldo="' + esc(p.utente) + '">Saldo</button> ' +
-      '<button class="piccolo secondario" data-pw="' + esc(p.utente) + '">Nuova password</button> ' +
+      '<button class="piccolo secondario" data-pw="' + esc(p.utente) + '">Nuova password</button> <button class="piccolo muto" data-mail="' + esc(p.utente) + '">Mail</button> ' +
       (p.utente === S.io.utente ? '' : '<button class="piccolo muto" data-attiva="' + esc(p.utente) + '" data-valore="' + (p.attiva ? '0' : '1') + '">' + (p.attiva ? 'Disattiva' : 'Riattiva') + '</button>') + '</td></tr>';
   }).join('');
 }
@@ -888,6 +890,14 @@ $('pe-righe').addEventListener('click', async (ev) => {
     const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(d.trim());
     if (!m) { avviso('Data non valida: scrivi gg/mm/aaaa.'); return; }
     try { await server('impostaSaldoBancaOre', S.token, sa, o, m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0')); avviso('Saldo salvato.'); caricaPersone(); } catch (e) {}
+    return;
+  }
+  const ml = ev.target.dataset.mail;
+  if (ml) {
+    const p = S.persone.find((x) => x.utente === ml);
+    const e = prompt('Mail di ' + p.nome + ' per ricevere le risposte alle sue richieste (lascia vuoto per toglierla):', p.email || '');
+    if (e === null) return;
+    try { await server('impostaEmail', S.token, ml, e.trim()); avviso(e.trim() ? 'Mail salvata: le risposte gli arrivano anche per posta.' : 'Mail tolta: le risposte le vede solo nell\'app.'); caricaPersone(); } catch (err) {}
     return;
   }
   const u = ev.target.dataset.pw, a = ev.target.dataset.attiva;
