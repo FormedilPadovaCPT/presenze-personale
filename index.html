@@ -166,7 +166,6 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
 
   <section id="v-app" class="nascosto">
     <nav class="schede-nav" id="nav"></nav>
-    <div class="notizie nascosto" id="notizie"></div>
 
     <div id="t-segnala">
       <div class="scheda" id="s-scegli">
@@ -174,6 +173,7 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
         <div class="voci" id="voci"></div>
         <p class="aiuto" style="margin-top:12px">Le giornate di lavoro normali non si segnano: solo quello che cambia.</p>
       </div>
+      <div class="notizie nascosto" id="notizie"></div>
       <div class="scheda nascosto" id="s-modulo">
         <h2 id="m-titolo"></h2>
         <div id="m-campi"></div>
@@ -406,7 +406,6 @@ $('nav').addEventListener('click', (ev) => { const k = ev.target.dataset.scheda;
 function apri(k) {
   if (k === 'password') { $('cambio-perche').textContent = 'Per cambiare la tua password.'; return vista('cambio'); }
   document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('attiva', b.dataset.scheda === k));
-  if (k === 'segnala') mostraNotizie(); else $('notizie').classList.add('nascosto');
   ['segnala', 'mese', 'tutte', 'piano', 'persone'].forEach((x) => $('t-' + x).classList.toggle('nascosto', x !== k));
   document.querySelector('main').classList.toggle('largo', k === 'piano' || k === 'tutte');
   if (k === 'segnala') { S.modifica = null; mostraScelta(); }
@@ -422,7 +421,7 @@ function disegnaVoci() {
   $('voci').innerHTML = S.catalogo.map((v) => '<button class="voce-btn" data-voce="' + v.chiave + '">' + icona(v.chiave) + '<span>' + esc(v.etichetta) + '</span></button>').join('');
 }
 $('voci').addEventListener('click', (ev) => { const b = ev.target.closest('[data-voce]'); if (b) apriModulo(b.dataset.voce, null); });
-function mostraScelta() { $('s-scegli').classList.remove('nascosto'); $('s-modulo').classList.add('nascosto'); }
+function mostraScelta() { $('s-scegli').classList.remove('nascosto'); $('s-modulo').classList.add('nascosto'); mostraNotizie(); }
 $('b-indietro').addEventListener('click', () => { if (S.modifica) { S.modifica = null; apri('mese'); } else mostraScelta(); });
 
 function opzioniOre(sel) { let h = ''; for (let i = 0; i <= 12; i++) h += '<option' + (String(sel) === String(i) ? ' selected' : '') + '>' + i + '</option>'; return h; }
@@ -463,7 +462,7 @@ function apriModulo(chiave, r) {
   disegnaCalScelta();
   $('m-errore').textContent = '';
   $('b-salva').textContent = r ? 'Salva la modifica' : 'Invia';
-  $('s-scegli').classList.add('nascosto'); $('s-modulo').classList.remove('nascosto');
+  $('s-scegli').classList.add('nascosto'); $('s-modulo').classList.remove('nascosto'); $('notizie').classList.add('nascosto');
   window.scrollTo(0, 0);
 }
 // ---------------------------------------------------------------- calendario a caselle
