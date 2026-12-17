@@ -526,14 +526,14 @@ function disegnaNav() {
   if (S.io.ruolo === 'amministrazione') s.push(['tutte', 'Tutte le segnalazioni']);
   s.push(['piano', 'Piano ferie'], ['chi', "Chi c'è"]);
   if (S.io.ruolo === 'amministrazione') s.push(['persone', 'Colleghi']);
-  s.push(['password', 'La mia password']);
+  // Niente «La mia password» nel menu (tolta su decisione dell'utente il 17/12/2026): la password provvisoria si cambia
+  // per forza al primo accesso; per cambiarla dopo si chiede all'Amministrazione una provvisoria nuova (Colleghi, «Nuova password»).
   // La bacheca è delle RSU e resta un'app a sé: qui solo il collegamento (deciso dall'utente il 16/12/2026).
   $('nav').innerHTML = s.map(([k, t]) => '<button data-scheda="' + k + '">' + t + '</button>').join('') +
     '<a class="fuori" href="' + BACHECA + '" target="_blank" rel="noopener">Bacheca sindacale &#8599;</a>';
 }
 $('nav').addEventListener('click', (ev) => { const b = ev.target.closest('[data-scheda]'); if (b) { S.vedi = null; apri(b.dataset.scheda); } });
 function apri(k) {
-  if (k === 'password') { $('cambio-perche').textContent = 'Per cambiare la tua password.'; return vista('cambio'); }
   document.querySelectorAll('#nav button').forEach((b) => { b.classList.toggle('attiva', b.dataset.scheda === k); if (b.dataset.scheda === k) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   ['segnala', 'mese', 'richieste', 'decidere', 'tutte', 'piano', 'chi', 'persone'].forEach((x) => $('t-' + x).classList.toggle('nascosto', x !== k));
   if (k === 'segnala') { S.modifica = null; mostraScelta(); }
