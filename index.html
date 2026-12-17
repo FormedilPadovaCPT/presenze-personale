@@ -114,6 +114,16 @@ button:disabled { opacity: .5; cursor: default; }
 .numeri { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .numero { background: #fff; border: 1px solid var(--riga); border-radius: 10px; padding: 7px 11px; font-size: 14px; }
 .numero b { color: #333; font-size: 17px; }
+.contatori { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 8px; margin: 6px 0 14px; }
+.contatore { background: #fff; border: 1px solid var(--riga); border-top: 4px solid var(--gr); border-radius: 10px; padding: 9px 12px 10px; }
+.contatore h4 { margin: 0; font-size: 15px; color: #333; font-weight: 700; }
+.contatore .per { font-size: 12.5px; color: var(--tenue); }
+.contatore .resta { font-size: 26px; font-weight: 700; color: #333; line-height: 1.15; margin-top: 6px; }
+.contatore .resta small { font-size: 14px; font-weight: 600; color: var(--tenue); }
+.contatore .barra { height: 6px; background: #eceef1; border-radius: 3px; margin: 6px 0 5px; overflow: hidden; }
+.contatore .barra i { display: block; height: 100%; }
+.contatore .det { font-size: 13px; color: var(--tenue); line-height: 1.35; }
+.contatore .det b { color: var(--err); }
 .banca { background: #f3f8e8; border: 1px solid #d5e6b0; border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-size: 15px; }
 .vedi { background: #fff4ec; border: 1px solid #f3c6a8; border-radius: 10px; padding: 8px 12px; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 table.storico td { font-size: 14px; vertical-align: top; }
@@ -122,7 +132,9 @@ h3.sotto { font-size: 16px; margin: 18px 0 6px; color: #333; }
 .riga-seg { border: 1px solid var(--riga); border-left: 5px solid var(--ar); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; background: #fff; }
 .riga-seg .titolo { font-weight: 700; color: #333; }
 .riga-seg .det { font-size: 14px; }
-.riga-seg .piede { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; color: var(--tenue); }
+.riga-seg .piede { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 8px; margin-top: 6px; font-size: 12px; color: var(--tenue); }
+.riga-seg .piede > span:first-child { flex: 1 1 150px; }
+.riga-seg .piede > span:last-child { display: flex; gap: 6px; margin-left: auto; white-space: nowrap; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--riga); vertical-align: top; }
 th { color: #333; font-size: 13px; }
@@ -149,6 +161,30 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
 .riep td, .riep th { white-space: nowrap; }
 .riep td.n { text-align: right; }
 .nascosto { display: none !important; }
+/* Al PC (revisione del 17/12/2026, chiesta dall'utente: «spazio sprecato e di difficile lettura»). Le schede restano larghe quanto la pagina
+   (deciso il 16/12) e la larghezza la usano le griglie: i numeri del mese sono card come quelle di «Le mie richieste»; le richieste sono card piccole in griglia, coi pulsanti accanto alla data;
+   «Il mio mese» ha il calendario a sinistra e quello che è segnato a destra; «Chi c'è» è un calendario di due settimane, da lunedì a venerdì.
+   Sul telefono resta tutto in colonna, com'era. */
+#ri-aiuto, #ch-aiuto, .note-conti { max-width: 80ch; }
+.note-conti { font-size: 13px; color: var(--tenue); margin: -6px 0 12px; }
+.note-conti:empty { display: none; }
+.lista-seg { display: grid; gap: 8px; }
+.lista-seg .riga-seg { margin-bottom: 0; }
+.mese-corpo h3.sotto { margin-top: 4px; }
+.chi-giorno .dd { display: block; }
+@media (min-width: 900px) {
+  .lista-seg { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 10px; align-items: start; }
+  .mese-corpo { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 20px; align-items: start; }
+  .mese-corpo .lista-seg { grid-template-columns: 1fr; }
+  .giorno { min-height: 64px; }
+  #ch-elenco { display: grid; grid-template-columns: repeat(var(--colonne, 5), minmax(0, 1fr)); gap: 8px; }
+  .chi-giorno { display: block; border: 1px solid var(--riga); border-radius: 10px; padding: 8px 10px 10px; min-height: 118px; background: #fff; }
+  .chi-giorno .data { margin-bottom: 7px; padding-bottom: 5px; border-bottom: 1px solid var(--riga); }
+  .chi-giorno .dd { display: inline; margin-left: 4px; font-weight: 600; color: var(--tenue); }
+  .chi-giorno.oggi { border-color: var(--ar); box-shadow: inset 0 3px 0 var(--ar); }
+  .chi-giorno .persona-fuori { display: block; margin: 0 0 4px; border-radius: 8px; }
+}
+@media (min-width: 900px) and (pointer: fine) { button.piccolo { min-height: 36px; padding: 4px 12px; } }
 .avviso-preavviso { margin: 10px 0 0; padding: 8px 10px; border-left: 4px solid #8a5a00; background: #fff1cc; color: #5c3d00; font-size: 15px; }
 .solo-ore { margin: 4px 0 6px; } .solo-ore > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--ar-t); text-decoration: underline; text-underline-offset: 3px; } .solo-ore[open] > summary { margin-bottom: 4px; }
 .centro { max-width: 420px; margin: 30px auto; }
@@ -221,18 +257,19 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
         <div class="mese-nav"><button class="piccolo muto" data-sposta="-1" aria-label="Indietro">&lsaquo;</button><b id="mm-titolo"></b><button class="piccolo muto" data-sposta="1" aria-label="Avanti">&rsaquo;</button></div>
         <div id="mm-chiuso"></div>
         <div id="mm-consegna"></div>
-        <div id="mm-banca"></div>
-        <div id="mm-ferie"></div>
-        <div class="numeri" id="mm-numeri"></div>
-        <div class="calendario" id="mm-cal"></div>
-        <div id="mm-legenda"></div>
-        <div id="mm-elenco"></div>
+        <div id="mm-contatori" class="contatori"></div>
+        <div id="mm-note" class="note-conti"></div>
+        <div class="mese-corpo">
+          <div><div class="calendario" id="mm-cal"></div><div id="mm-legenda"></div></div>
+          <div><h3 class="sotto">Segnato nel mese</h3><div id="mm-elenco"></div></div>
+        </div>
       </div>
     </div>
 
     <div id="t-richieste" class="nascosto">
       <div class="scheda">
         <h2>Le mie richieste</h2>
+        <div id="ri-contatori" class="contatori"></div>
         <p class="aiuto" id="ri-aiuto"></p>
         <div id="ri-elenco"></div>
       </div>
@@ -313,6 +350,14 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
         <div id="sp-gia" class="aiuto" style="margin-top:8px"></div>
         <div class="errore-campo" id="sp-errore"></div>
         <div class="azioni" style="margin-top:10px"><button id="sp-salva">Salva</button> <button class="muto" id="sp-chiudi">Chiudi</button></div>
+        <h3 class="sotto">Assemblea sindacale e visite mediche</h3>
+        <p class="aiuto">Si contano per anno formativo, dal 1° settembre. Il contratto dà 12 ore di assemblea e 18 di visite mediche all'anno (CCNL Formazione Professionale 2024-2027, art. 17 lettera B e art. 45 comma 4). Scrivi le ore solo per chi ne ha di meno, per esempio un part-time; lasciale vuote e salva per tornare a quelle del contratto.</p>
+        <label for="sp-af">Anno formativo</label><input id="sp-af" autocomplete="off" placeholder="2026-27" style="max-width:140px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:8px"><div><label for="sp-assemblea_ore">Ore di assemblea <span class="aiuto">ore</span></label><input id="sp-assemblea_ore" inputmode="decimal" autocomplete="off" placeholder="12"></div><div><label for="sp-visite_ore">Ore di visite mediche <span class="aiuto">ore</span></label><input id="sp-visite_ore" inputmode="decimal" autocomplete="off" placeholder="18"></div></div>
+        <label for="sp-af-fonte" style="margin-top:12px">Da dove viene</label><input id="sp-af-fonte" autocomplete="off" placeholder="per esempio: part-time 30 ore, comunicato dall'Amministrazione">
+        <div id="sp-af-gia" class="aiuto" style="margin-top:8px"></div>
+        <div class="errore-campo" id="sp-af-errore"></div>
+        <div class="azioni" style="margin-top:10px"><button id="sp-af-salva">Salva assemblea e visite</button></div>
       </div>
       <div class="scheda">
         <h2>Storico dal registro in Excel</h2>
@@ -960,19 +1005,15 @@ async function caricaMese() {
   if (!d.chi.altro) S.banca = d.bancaOre;
   $('mm-chiuso').innerHTML = (d.chi.altro ? '<p class="vedi"><span>Stai guardando il mese di <b>' + esc(d.chi.nome) + '</b>, in sola lettura.</span><button class="piccolo secondario" data-torna="1">Torna al mio mese</button></p>' : '') +
     (d.chiuso ? '<p><span class="chiuso">Mese chiuso dall\'Amministrazione</span> Per cambiare qualcosa chiedi a lei.</p>' : '');
-  $('mm-banca').innerHTML = '<div class="banca">' + testoSaldo(d.bancaOre) + '</div>';
-  $('mm-ferie').innerHTML = testoFerie(d.ferie);
   $('mm-consegna').innerHTML = testoConsegna(d);
-  const t = d.riepilogo, n = [];
-  n.push('<span class="numero"><b>' + t.segnalazioni + '</b> segnalazioni</span>');
-  if (t.orePermesso) n.push('<span class="numero"><b>' + String(t.orePermesso).replace('.', ',') + '</b> ore di permesso</span>');
-  if (t.oreStraordinario) n.push('<span class="numero"><b>' + String(t.oreStraordinario).replace('.', ',') + '</b> ore di straordinario' + (t.oreInBanca ? ', ' + num(t.oreInBanca) + ' in banca' : '') + '</span>');
-  if (t.oreRecupero) n.push('<span class="numero"><b>' + String(t.oreRecupero).replace('.', ',') + '</b> ore recuperate</span>');
-  if (t.km) n.push('<span class="numero"><b>' + t.km + '</b> km</span>');
-  if (t.euro) n.push('<span class="numero"><b>' + euro(t.euro) + '</b> di spese</span>');
-  $('mm-numeri').innerHTML = n.join('');
+  const t = d.riepilogo;
+  $('mm-contatori').innerHTML = disegnaContatori({ banca: d.bancaOre, ferie: d.ferie }) + cartaConta({ titolo: nomeMese(d.mese).replace(/^./, (c) => c.toUpperCase()), per: 'questo mese', colore: 'var(--gr)', totale: 0, usato: 0,
+    grande: t.segnalazioni + ' <small>' + (t.segnalazioni === 1 ? 'segnalazione' : 'segnalazioni') + '</small>',
+    det: [t.orePermesso ? oreN(t.orePermesso) + ' di permesso' : '', t.oreStraordinario ? oreN(t.oreStraordinario) + ' di straordinario' + (t.oreInBanca ? ', ' + num(t.oreInBanca) + ' in banca' : '') : '',
+      t.oreRecupero ? oreN(t.oreRecupero) + ' recuperate' : '', t.km ? num(t.km) + ' km' : '', t.euro ? euro(t.euro) + ' di spese' : ''] });
+  $('mm-note').textContent = noteConti(d.ferie, d.bancaOre);
   disegnaCalendario(d.righe, d.ente, d.storico.giorni);
-  $('mm-elenco').innerHTML = ((d.righe.length || !d.storico.giorni.length) ? (d.righe.length ? d.righe.map((r) => rigaSeg(r)).join('') : '<p class="vuoto">Niente segnato in questo mese.</p>') : '') + disegnaStorico(d.storico);
+  $('mm-elenco').innerHTML = ((d.righe.length || !d.storico.giorni.length) ? (d.righe.length ? '<div class="lista-seg">' + d.righe.map((r) => rigaSeg(r)).join('') + '</div>' : '<p class="vuoto">Niente segnato in questo mese.</p>') : '') + disegnaStorico(d.storico);
   S.righeMese = d.righe;
 }
 /** La consegna del mese: «Ho finito» quando si può, oppure quando è stato consegnato. */
@@ -1001,17 +1042,17 @@ function testoConsegne(c) {
 /** «28 ore (circa 3,5 giorni)»: i giorni sono un aiuto, col giorno medio del suo orario. */
 function oreGiorni(ore, f) { return num(ore) + ' ore' + (f.mediaGiorno ? ' <span class="aiuto">(circa ' + num(Math.round(ore / (f.mediaGiorno / 60) * 2) / 2) + ' giorni)</span>' : ''); }
 /** Ferie e permessi dell'anno: quanto resta, se l'Amministrazione ha scritto le spettanze; altrimenti quanto è stato usato. */
-function testoFerie(f) {
-  if (!f || (!f.scritte && !f.ferie.usate && !f.ferie.inAttesa && !f.permessi.usate && !f.permessi.inAttesa)) return '';
-  const riga = (nome, x) => nome + ' ' + f.anno + ': ' + (x.restano !== undefined
-    ? 'restano <b>' + oreGiorni(x.restano, f) + '</b> <span class="aiuto">(' + num(x.spettanti) + ' dell\'anno + ' + num(x.residuo) + ' dall\'anno prima − ' + num(x.usate) + ' usate)</span>'
-    : 'usate <b>' + num(x.usate) + ' ore</b>') + (x.inAttesa ? ' <span class="aiuto">· in attesa di risposta: ' + num(x.inAttesa) + ' ore</span>' : '');
+/** Le avvertenze sotto le card: chiusure, giorni senza orario, banca ore sotto zero. Testo semplice. */
+function noteConti(f, b) {
   const n = [];
-  if (f.ferie.chiusure) n.push('nelle ferie usate ci sono ' + num(f.ferie.chiusure) + ' ore di chiusura della scuola, anche quelle già fissate più avanti nell\'anno');
-  if (f.chiusureBancaOre) n.push((f.chiusureBancaOre === 1 ? '1 giorno' : f.chiusureBancaOre + ' giorni') + ' di chiusura coperti con banca ore o ferie dell\'anno prima: qui non sono contati');
-  if (f.senzaOre) n.push((f.senzaOre === 1 ? '1 giorno' : f.senzaOre + ' giorni') + ' senza orario scritto: non sono contati');
-  n.push(f.scritte ? 'i permessi scalano da ex festività e ROL insieme: da quale dei due lo sa l\'Amministrazione' : 'le ore spettanti non sono ancora scritte dall\'Amministrazione');
-  return '<div class="banca" style="background:#fff4ec;border-color:#f3c6a8">' + riga('Ferie', f.ferie) + '<br>' + riga('Permessi (ex festività e ROL)', f.permessi) + '<div class="aiuto" style="margin-top:4px">' + esc(n.join('; ')) + '.</div></div>';
+  if (b && b.impostato && b.saldo < 0) n.push('banca ore sotto zero: se al 31 agosto lo è ancora, le ore mancanti si scalano dalle ex festività');
+  if (f) {
+    if (f.ferie.chiusure) n.push('nelle ferie usate ci sono ' + num(f.ferie.chiusure) + ' ore di chiusura della scuola, anche quelle già fissate più avanti nell\'anno');
+    if (f.chiusureBancaOre) n.push((f.chiusureBancaOre === 1 ? '1 giorno' : f.chiusureBancaOre + ' giorni') + ' di chiusura coperti con banca ore o ferie dell\'anno prima: qui non sono contati');
+    if (f.senzaOre) n.push((f.senzaOre === 1 ? '1 giorno' : f.senzaOre + ' giorni') + ' senza orario scritto: non sono contati');
+    if (f.scritte) n.push('ex festività e ROL sono un monte solo: da quale dei due scalano lo sa l\'Amministrazione');
+  }
+  return n.length ? n.join('; ').replace(/^./, (c) => c.toUpperCase()) + '.' : '';
 }
 function disegnaStorico(st) {
   const g = st.giorni, m = st.mese;
@@ -1070,10 +1111,44 @@ async function caricaRichieste() {
   $('ri-elenco').innerHTML = '<p class="vuoto">Carico&hellip;</p>';
   let d; try { d = await server('mieRichieste', S.token); } catch (e) { $('ri-elenco').innerHTML = ''; return; }
   S.mie = d.righe;
+  $('ri-contatori').innerHTML = disegnaContatori(d.contatori);
   $('ri-aiuto').textContent = 'Le tue richieste le decide ' + d.decide + '. Finché aspettano la risposta puoi correggerle o ritirarle; se una non è approvata, qui trovi il perché.';
   const att = d.righe.filter(aperta), fatte = d.righe.filter((r) => !aperta(r));
-  $('ri-elenco').innerHTML = '<h3 class="sotto">Aspettano la risposta</h3>' + (att.length ? att.map((r) => rigaSeg(r)).join('') : '<p class="vuoto">Nessuna.</p>') +
-    '<h3 class="sotto">Con la risposta</h3>' + (fatte.length ? fatte.map((r) => rigaSeg(r)).join('') : '<p class="vuoto">Nessuna.</p>');
+  const lista = (l) => l.length ? '<div class="lista-seg">' + l.map((r) => rigaSeg(r)).join('') + '</div>' : '<p class="vuoto">Nessuna.</p>';
+  $('ri-elenco').innerHTML = '<h3 class="sotto">Aspettano la risposta</h3>' + lista(att) + '<h3 class="sotto">Con la risposta</h3>' + lista(fatte);
+}
+
+/**
+ * Una card: quanto resta, di quanto, e una barra con la parte usata. «colore» è quello del pilastro (arancio ferie e permessi,
+ * verde banca ore, grigio assemblea e visite).
+ */
+function cartaConta(o) {
+  const pieno = o.totale > 0 ? Math.min(100, Math.max(0, Math.round(o.usato / o.totale * 100))) : 0;
+  return '<div class="contatore" style="border-top-color:' + o.colore + '"><h4>' + esc(o.titolo) + '</h4><div class="per">' + o.per + '</div>' +
+    '<div class="resta">' + o.grande + '</div>' + (o.totale > 0 ? '<div class="barra" aria-hidden="true"><i style="width:' + pieno + '%;background:' + o.colore + '"></i></div>' : '') +
+    '<div class="det">' + o.det.filter(Boolean).join('<br>') + '</div></div>';
+}
+const oreN = (x) => num(x) + (Math.abs(x) === 1 ? ' ora' : ' ore');
+/** Le card in cima a «Le mie richieste»: banca ore, ferie, ex festività e ROL, assemblea sindacale, visite mediche. */
+function disegnaContatori(c) {
+  if (!c) return '';
+  const h = [], b = c.banca, f = c.ferie;
+  if (b) h.push(cartaConta({ titolo: 'Banca ore', per: 'saldo di oggi', colore: 'var(--ve-t)', totale: 0, usato: 0,
+    grande: b.impostato ? num(b.saldo) + ' <small>ore</small>' : '&mdash;',
+    det: [b.impostato ? (S.tetto ? 'tetto ' + S.tetto + ' ore' : '') : "il saldo di partenza lo scrive l'Amministrazione", b.inAttesa ? 'in attesa: ' + (b.inAttesa > 0 ? '+' : '') + oreN(b.inAttesa) : ''] }));
+  if (f) [['ferie', 'Ferie', 'var(--ar-t)'], ['permessi', 'Ex festività e ROL', 'var(--ar)']].forEach(([k, t, col]) => {
+    const x = f[k], tot = f.scritte ? x.spettanti + x.residuo : 0;
+    h.push(cartaConta({ titolo: t, per: 'anno ' + f.anno, colore: col, totale: tot, usato: x.usate,
+      grande: f.scritte ? num(x.restano) + ' <small>ore restano</small>' : num(x.usate) + ' <small>ore usate</small>',
+      det: [f.scritte ? 'di ' + oreN(tot) + (x.residuo ? ' (' + num(x.residuo) + " dall'anno prima)" : '') + ' · usate ' + num(x.usate) : "le spettanze le scrive l'Amministrazione",
+        f.scritte && f.mediaGiorno ? 'circa ' + num(Math.round(x.restano / (f.mediaGiorno / 60) * 2) / 2) + ' giorni' : '',
+        x.inAttesa ? 'in attesa: ' + oreN(x.inAttesa) : '', f.scritte && x.restano < 0 ? '<b>oltre le ore spettanti</b>' : ''] }));
+  });
+  if (c.annui) c.annui.voci.forEach((v) => h.push(cartaConta({ titolo: v.nome, per: 'anno formativo ' + c.annui.anno, colore: 'var(--gr)', totale: v.spettanti, usato: v.usate,
+    grande: num(v.restano) + ' <small>ore restano</small>',
+    det: ['di ' + oreN(v.spettanti) + (v.daContratto ? ' del contratto' : '') + ' · usate ' + num(v.usate), v.inAttesa ? 'in attesa: ' + oreN(v.inAttesa) : '',
+      v.oltreOre ? '<b>' + oreN(v.oltreOre) + ' oltre</b>: ' + esc(v.oltre) : '', v.senzaOre ? (v.senzaOre === 1 ? '1 giorno' : v.senzaOre + ' giorni') + ' senza orario: non contati' : ''] })));
+  return h.join('');
 }
 
 // ---------------------------------------------------------------- da decidere (Amministrazione e Direttore)
@@ -1236,10 +1311,13 @@ async function caricaChi() {
   let d; try { d = await server('chiCe', S.token, dal); } catch (e) { $('ch-elenco').innerHTML = ''; return; }
   $('ch-titolo').textContent = gg(d.dal).slice(0, 5) + ' – ' + gg(d.al);
   const oggi = oggiIso(), cosa = { assente: 'assente', fuori: 'fuori sede' };
+  const sab = d.giorni.some((g) => dataDi(g.data).getUTCDay() === 6);
+  $('ch-elenco').style.setProperty('--colonne', sab ? 6 : 5);
   $('ch-elenco').innerHTML = d.giorni.map((g) => {
     const e = g.ente ? '<span class="chiuso" style="background:' + (ENTE[g.ente.tipo] || ENTE.altro)[0] + ';color:#333">' + esc(g.ente.etichetta) + '</span> ' : '';
     const fuori = g.assenti.map((x) => '<span class="persona-fuori ' + x.stato + (x.attesa ? ' attesa' : '') + '">' + esc(x.nome) + ' · ' + (cosa[x.stato] || 'in parte, ' + esc(x.testo)) + (x.attesa ? ' (da decidere)' : '') + (x.voce ? ' · <i>' + esc(x.voce) + '</i>' : '') + '</span>').join('');
-    return '<div class="chi-giorno' + (g.data === oggi ? ' oggi' : '') + '"><div class="data">' + NOMI_SETT[dataDi(g.data).getUTCDay()] + '<br>' + gg(g.data).slice(0, 5) + '</div><div>' + e + (fuori || (g.ente ? '' : '<span class="aiuto">Ci sono tutti.</span>')) +
+    const gs = dataDi(g.data).getUTCDay();
+    return '<div class="chi-giorno' + (g.data === oggi ? ' oggi' : '') + '" style="grid-column:' + (gs || 7) + '"><div class="data">' + NOMI_SETT[gs] + '<span class="dd">' + gg(g.data).slice(0, 5) + '</span></div><div>' + e + (fuori || (g.ente ? '' : '<span class="aiuto">Ci sono tutti.</span>')) +
       (g.riposo.length ? '<div class="aiuto">Non lavorano per orario: ' + esc(g.riposo.join(', ')) + '</div>' : '') + '</div></div>';
   }).join('') || '<p class="vuoto">Nessun giorno di lavoro in queste due settimane.</p>';
 }
@@ -1264,16 +1342,17 @@ async function caricaPersone() {
   $('pe-senza-orario').innerHTML = senza.length ? '<b style="color:#b00020">' + (senza.length === 1 ? '1 collega attivo non ha' : senza.length + ' colleghi attivi non hanno') + " l'orario</b>: finché manca non possono segnare ferie, permessi e recuperi (" + senza.map((p) => esc(p.nome)).join(', ') + '). Si scrive col pulsante «Orario».' : '';
   $('pe-righe').innerHTML = l.map((p) => {
     const stato = !p.attiva ? 'disattivato' : p.senzaPassword ? 'senza password' : p.bloccata ? 'bloccato per tentativi sbagliati' : p.cambia ? 'password provvisoria' + (p.scade ? ', vale fino al ' + gg(p.scade) : '') : 'attivo';
-    return '<tr><td>' + esc(p.nome) + (p.ruolo === 'amministrazione' ? ' <span class="chiuso">Amministrazione</span>' : p.ruolo === 'direttore' ? ' <span class="chiuso">Direttore</span>' : '') + '</td><td>' + esc(p.utente) + '<br><span class="aiuto">' + (p.email ? esc(p.email) : 'nessuna mail') + '<br>' + descriviAttuale(p.orari) + '</span></td><td>' + stato + '</td><td>' + esc(p.ultimoAccesso || 'mai') + '</td><td style="white-space:nowrap">' + (p.bancaOre.impostato ? '<b>' + num(p.bancaOre.saldo) + '</b> <span class="aiuto">dal ' + gg(p.bancaOre.dal) + '</span>' : '<span class="aiuto">da scrivere</span>') + '</td><td style="white-space:nowrap">' + cellaFerie(p.ferie) + '</td><td style="white-space:nowrap">' +
+    return '<tr><td>' + esc(p.nome) + (p.ruolo === 'amministrazione' ? ' <span class="chiuso">Amministrazione</span>' : p.ruolo === 'direttore' ? ' <span class="chiuso">Direttore</span>' : '') + '</td><td>' + esc(p.utente) + '<br><span class="aiuto">' + (p.email ? esc(p.email) : 'nessuna mail') + '<br>' + descriviAttuale(p.orari) + '</span></td><td>' + stato + '</td><td>' + esc(p.ultimoAccesso || 'mai') + '</td><td style="white-space:nowrap">' + (p.bancaOre.impostato ? '<b>' + num(p.bancaOre.saldo) + '</b> <span class="aiuto">dal ' + gg(p.bancaOre.dal) + '</span>' : '<span class="aiuto">da scrivere</span>') + '</td><td style="white-space:nowrap">' + cellaFerie(p.ferie, p.annui) + '</td><td style="white-space:nowrap">' +
       '<button class="piccolo secondario" data-vedi="' + esc(p.utente) + '">Vedi il mese</button> <button class="piccolo muto" data-saldo="' + esc(p.utente) + '">Saldo</button> ' +
       '<button class="piccolo secondario" data-pw="' + esc(p.utente) + '">Nuova password</button> <button class="piccolo muto" data-mail="' + esc(p.utente) + '">Mail</button> <button class="piccolo muto" data-orario="' + esc(p.utente) + '">Orario</button> <button class="piccolo muto" data-spett="' + esc(p.utente) + '">Ferie e permessi</button> ' +
       (p.utente === S.io.utente ? '' : '<button class="piccolo muto" data-attiva="' + esc(p.utente) + '" data-valore="' + (p.attiva ? '0' : '1') + '">' + (p.attiva ? 'Disattiva' : 'Riattiva') + '</button>') + '</td></tr>';
   }).join('');
 }
-function cellaFerie(f) {
-  if (!f) return '';
-  if (!f.scritte) return '<span class="aiuto">' + f.anno + ': da scrivere' + (f.ferie.usate ? '<br>ferie usate ' + num(f.ferie.usate) + ' ore' : '') + '</span>';
-  return '<span class="aiuto">' + f.anno + '</span><br>ferie <b>' + num(f.ferie.restano) + '</b> ore<br>permessi <b>' + num(f.permessi.restano) + '</b> ore';
+function cellaFerie(f, a) {
+  const an = a ? '<br><span class="aiuto">' + a.anno + '</span>' + a.voci.map((v) => '<br>' + (v.chiave === 'assemblea' ? 'assemblea' : 'visite') + ' <b>' + num(v.restano) + '</b> di ' + num(v.spettanti)).join('') : '';
+  if (!f) return an;
+  if (!f.scritte) return '<span class="aiuto">' + f.anno + ': da scrivere' + (f.ferie.usate ? '<br>ferie usate ' + num(f.ferie.usate) + ' ore' : '') + '</span>' + an;
+  return '<span class="aiuto">' + f.anno + '</span><br>ferie <b>' + num(f.ferie.restano) + '</b> ore<br>permessi <b>' + num(f.permessi.restano) + '</b> ore' + an;
 }
 // ---------------------------------------------------------------- ferie e permessi di un collega (solo Amministrazione)
 const CAMPI_SP = [['ferie_spettanti', "Ferie che maturano nell'anno"], ['ferie_residuo', 'Ferie rimaste al 1° gennaio'], ['exfest_spettanti', "Ex festività dell'anno"], ['exfest_residuo', 'Ex festività rimaste al 1° gennaio'], ['rol_spettanti', "ROL dell'anno"], ['rol_residuo', 'ROL rimasti al 1° gennaio']];
@@ -1289,10 +1368,38 @@ function apriSpettanze(u, anno) {
   const gia = Object.keys(p.spettanze || {}).sort();
   $('sp-gia').innerHTML = gia.length ? 'Già scritte: ' + gia.map((y) => '<b>' + esc(y) + '</b>' + (p.spettanze[y].scrittoDa ? ' (' + esc(p.spettanze[y].scrittoDa) + ' ' + esc(p.spettanze[y].scrittoIl) + ')' : '')).join(', ') + '. Cambia l\'anno per vederle.' : 'Per ' + esc(p.nome) + ' non è ancora scritto nessun anno.';
   $('sp-errore').textContent = '';
+  apriOreAnnue(u);
   $('sp-pannello').classList.remove('nascosto');
   $('sp-pannello').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 $('sp-anno').addEventListener('change', () => { if (/^\d{4}$/.test($('sp-anno').value.trim())) apriSpettanze(S.spettDi, $('sp-anno').value.trim()); });
+/** L'anno formativo di oggi, «2026-27»: comincia il 1° settembre. */
+function annoFormativoOggi() { const o = new Date(), y = o.getFullYear() - (o.getMonth() < 8 ? 1 : 0); return y + '-' + String(y + 1).slice(2); }
+function apriOreAnnue(u, af) {
+  const p = S.persone.find((x) => x.utente === u);
+  af = af || annoFormativoOggi();
+  const x = (p.oreAnnue || {})[af] || {};
+  $('sp-af').value = af;
+  $('sp-assemblea_ore').value = x.assemblea_ore == null ? '' : num(x.assemblea_ore);
+  $('sp-visite_ore').value = x.visite_ore == null ? '' : num(x.visite_ore);
+  $('sp-af-fonte').value = x.fonte || '';
+  const gia = Object.keys(p.oreAnnue || {}).sort();
+  $('sp-af-gia').innerHTML = gia.length ? 'Già scritte: ' + gia.map((y) => '<b>' + esc(y) + '</b>' + (p.oreAnnue[y].scrittoDa ? ' (' + esc(p.oreAnnue[y].scrittoDa) + ' ' + esc(p.oreAnnue[y].scrittoIl) + ')' : '')).join(', ') + '.' : 'Per ' + esc(p.nome) + ' valgono le ore del contratto.';
+  $('sp-af-errore').textContent = '';
+}
+$('sp-af').addEventListener('change', () => { if (/^\d{4}-\d{2}$/.test($('sp-af').value.trim())) apriOreAnnue(S.spettDi, $('sp-af').value.trim()); });
+$('sp-af-salva').addEventListener('click', async () => {
+  const b = $('sp-af-salva'), u = S.spettDi, af = $('sp-af').value.trim();
+  const dati = { annoFormativo: af, assemblea_ore: val('sp-assemblea_ore'), visite_ore: val('sp-visite_ore'), fonte: val('sp-af-fonte') };
+  $('sp-af-errore').textContent = '';
+  b.disabled = true;
+  try {
+    await server('impostaOreAnnue', S.token, u, dati);
+    avviso('Assemblea e visite salvate.');
+    await caricaPersone();
+    apriOreAnnue(u, af);
+  } catch (e) { $('sp-af-errore').textContent = e.message; } finally { b.disabled = false; }
+});
 $('sp-chiudi').addEventListener('click', () => $('sp-pannello').classList.add('nascosto'));
 $('sp-salva').addEventListener('click', async () => {
   const b = $('sp-salva'), u = S.spettDi, anno = $('sp-anno').value.trim(), dati = { anno: anno, fonte: val('sp-fonte') };
