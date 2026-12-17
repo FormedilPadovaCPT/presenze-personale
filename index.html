@@ -174,6 +174,12 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
 .chi-giorno .dd { display: block; }
 @media (min-width: 900px) {
   .lista-seg { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 10px; align-items: start; }
+  .notizie { padding: 12px 14px; }
+  .notizie-lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .notizie-lista a.notizia, .notizie-lista a.notizia:first-of-type { border: 1.5px solid var(--riga); border-radius: 8px; padding: 9px 12px; background: #fff; }
+  .notizie-lista a.notizia:hover { border-color: var(--ve); }
+  .notizie-lista .titolo { line-height: 1.25; margin: 2px 0 4px; }
+  .notizie-lista .riassunto { font-size: 13.5px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .mese-corpo { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 20px; align-items: start; }
   .mese-corpo .lista-seg { grid-template-columns: 1fr; }
   .giorno { min-height: 64px; }
@@ -559,11 +565,11 @@ async function mostraNotizie() {
     catch (e) { el.innerHTML = '<h3>Dalla bacheca sindacale</h3><p class="aiuto">Non riesco a leggere la bacheca adesso: aprila col pulsante qui sopra.</p>'; return; }
   }
   if (!NOTIZIE.length) { el.innerHTML = '<h3>Dalla bacheca sindacale</h3><p class="aiuto">Nessuna notizia.</p>'; return; }
-  el.innerHTML = '<h3>Dalla bacheca sindacale</h3>' + NOTIZIE.map((n) => {
+  el.innerHTML = '<h3>Dalla bacheca sindacale</h3><div class="notizie-lista">' + NOTIZIE.map((n) => {
     const d = String(n.data || n.created_at || '').slice(0, 10);
     const r = pulisciNotizia(n.testo);
     return '<a class="notizia" href="' + BACHECA + '" target="_blank" rel="noopener"><div class="quando">' + esc(n.tipo) + (d ? ' · ' + esc(gg(d)) : '') + '</div><div class="titolo">' + esc(pulisciNotizia(n.titolo)) + '</div><div class="riassunto">' + esc(r.length > 140 ? r.slice(0, 137).replace(/[\s.,;:…-]+$/, '') + '…' : r) + '</div></a>';
-  }).join('');
+  }).join('') + '</div>';
 }
 function disegnaNav() {
   const s = [['segnala', 'Segnala'], ['mese', 'Il mio mese'], ['richieste', 'Le mie richieste']];
