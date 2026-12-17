@@ -55,9 +55,13 @@ button.piccolo { padding: 6px 12px; font-size: 15px; min-height: 44px; min-width
 button.muto { background: #fff; color: var(--gr); border: 1.5px solid #c9ccd1; }
 button:disabled { opacity: .5; cursor: default; }
 .azioni { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
-.schede-nav { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
-.schede-nav button { background: #fff; color: var(--gr); border: 1.5px solid var(--riga); }
+/* La barra dei pulsanti sta su una fascia grigio scuro Formedil da bordo a bordo, sotto la riga arancione dell'intestazione (chiesto dall'utente il 17/12/2026).
+   Sul grigio il contorno del fuoco è bianco: l'arancione non si vedrebbe abbastanza (1,7:1). */
+.schede-nav { display: flex; gap: 6px; flex-wrap: wrap; margin: -14px -24px 14px; padding: 10px 24px; background: var(--gr); }
+@media (max-width: 520px) { .schede-nav { margin: -10px -10px 12px; padding: 8px 10px; } }
+.schede-nav button { background: #fff; color: var(--gr); border: 1.5px solid #fff; }
 .schede-nav button.attiva { background: var(--ar-t); color: #fff; border-color: var(--ar-t); }
+.schede-nav button:focus-visible, .schede-nav a:focus-visible { outline-color: #fff; }
 .notizie { background: #fff; border: 1.5px solid var(--riga); border-left: 4px solid var(--ve); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; }
 .notizie h3 { margin: 0 0 6px; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--gr); }
 .notizie a.notizia { display: block; padding: 7px 0; border-top: 1px solid var(--riga); color: inherit; text-decoration: none; }
