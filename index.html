@@ -149,6 +149,7 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
 .riep td, .riep th { white-space: nowrap; }
 .riep td.n { text-align: right; }
 .nascosto { display: none !important; }
+.solo-ore { margin: 4px 0 6px; } .solo-ore > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--ar-t); text-decoration: underline; text-underline-offset: 3px; } .solo-ore[open] > summary { margin-bottom: 4px; }
 .centro { max-width: 420px; margin: 30px auto; }
 .errore-campo { color: var(--err); font-size: 14px; margin-top: 8px; font-weight: 600; }
 @media (max-width: 520px) { .due { grid-template-columns: 1fr; } h1 { font-size: 22px; } .giorno { min-height: 44px; } .calendario { gap: 3px; } .scheda { padding: 10px; } .chi a.guida { padding: 8px; margin-left: 8px; min-width: 44px; justify-content: center; } .chi a.guida .lungo { display: none; } }
@@ -555,11 +556,15 @@ $('b-indietro').addEventListener('click', () => { if (S.modifica) { S.modifica =
 function opzioniOre(sel) { let h = ''; for (let i = 0; i <= 12; i++) h += '<option' + (String(sel) === String(i) ? ' selected' : '') + '>' + i + '</option>'; return h; }
 function opzioniMinuti(sel) { return [0, 15, 20, 30, 40, 45].map((m) => '<option' + (String(sel) === String(m) ? ' selected' : '') + '>' + m + '</option>').join(''); }
 function oraInput(x) { const m = /^(\d{1,2}):(\d{2})$/.exec(x || ''); return m ? m[1].padStart(2, '0') + ':' + m[2] : ''; }
+/** Ore e minuti. Per ferie, permessi e recuperi prima «dalle-alle», che l'app conta da sola sull'orario e togliendo la pausa;
+ *  le sole ore restano come seconda strada, chiusa, per chi non sa l'orario preciso (chiesto dall'utente il 17/12/2026). */
 function campoOre(r) {
-  let h = '<div class="due"><div><label for="f-ore">Ore</label><select id="f-ore">' + opzioniOre(r ? r.ore : 0) + '</select></div><div><label for="f-minuti">Minuti</label><select id="f-minuti">' + opzioniMinuti(r ? r.minuti : 0) + '</select></div></div>';
-  if (VOCI_LAVORO.includes(S.voce.chiave)) h += '<p class="aiuto" style="margin:10px 0 2px">Oppure scrivi <b>dalle</b> e <b>alle</b>: l\'app conta le ore sul tuo orario e toglie da sola la pausa.</p>' +
-    '<div class="due"><div><label for="f-dalle">Dalle</label><input type="time" id="f-dalle" value="' + oraInput(r && r.dalle) + '"></div><div><label for="f-alle">Alle</label><input type="time" id="f-alle" value="' + oraInput(r && r.alle) + '"></div></div><p class="aiuto" id="f-conto"></p>';
-  return h;
+  const oreMin = '<div class="due"><div><label for="f-ore">Ore</label><select id="f-ore">' + opzioniOre(r ? r.ore : 0) + '</select></div><div><label for="f-minuti">Minuti</label><select id="f-minuti">' + opzioniMinuti(r ? r.minuti : 0) + '</select></div></div>';
+  if (!VOCI_LAVORO.includes(S.voce.chiave)) return oreMin;
+  const soloOre = !!(r && !r.dalle && (Number(r.ore) || Number(r.minuti)));
+  return '<p class="aiuto" style="margin:10px 0 2px">Scrivi <b>dalle</b> e <b>alle</b>: le ore le conta l\'app sul tuo orario, e toglie da sola la pausa.</p>' +
+    '<div class="due"><div><label for="f-dalle">Dalle</label><input type="time" id="f-dalle" value="' + oraInput(r && r.dalle) + '"></div><div><label for="f-alle">Alle</label><input type="time" id="f-alle" value="' + oraInput(r && r.alle) + '"></div></div><p class="aiuto" id="f-conto" aria-live="polite"></p>' +
+    '<details class="solo-ore" id="f-solo-ore"' + (soloOre ? ' open' : '') + '><summary>Non sai l\'orario preciso? Scrivi solo quante ore</summary>' + oreMin + '</details>';
 }
 function minutiOra(x) { const m = /^(\d{1,2}):(\d{2})$/.exec(x || ''); return m ? +m[1] * 60 + +m[2] : null; }
 /** Sotto i campi dalle-alle, il conto per ogni giorno scelto: così si vede prima di inviare. */
@@ -574,7 +579,13 @@ function aggiornaConto() {
   if (!giorni.length) { el.textContent = 'Tocca il giorno sul calendario e qui vedi quante ore sono.'; return; }
   el.innerHTML = giorni.map((g) => { const c = contoFascia(orarioIl(S.orari, g), a, b); return gg(g) + ': ' + (c.errore ? '<span style="color:#b00020">' + esc(c.errore) + '</span>' : '<b>' + oreTesto(Math.floor(c.min / 60), c.min % 60) + '</b>' + (c.pausa ? ' (tolta la pausa, ' + oreTesto(Math.floor(c.pausa / 60), c.pausa % 60) + ')' : '')); }).join('<br>');
 }
-$('m-campi').addEventListener('input', (ev) => { if (ev.target.id === 'f-dalle' || ev.target.id === 'f-alle') aggiornaConto(); });
+// Dalle-alle e sole ore non convivono: scrivendo l'una si azzera l'altra, così quello che si invia è quello che si vede.
+$('m-campi').addEventListener('input', (ev) => {
+  if (ev.target.id === 'f-dalle' || ev.target.id === 'f-alle') { if ($('f-solo-ore')) { $('f-ore').value = '0'; $('f-minuti').value = '0'; } aggiornaConto(); }
+});
+$('m-campi').addEventListener('change', (ev) => {
+  if ((ev.target.id === 'f-ore' || ev.target.id === 'f-minuti') && $('f-dalle') && (+val('f-ore') || +val('f-minuti'))) { $('f-dalle').value = ''; $('f-alle').value = ''; aggiornaConto(); }
+});
 function apriModulo(chiave, r) {
   const v = S.catalogo.find((x) => x.chiave === chiave);
   S.voce = v; S.modifica = r; S.scelte = {};
@@ -1002,7 +1013,7 @@ function colonneRiep(d) {
   const c = [['Collega', (r) => r.nome], ['Ferie (giorni)', (r) => r.ferieGiorni], ['Ferie (ore)', (r) => r.ferieOre]];
   d.permessi.forEach(([k, n]) => c.push([n + ' ' + k + ' (ore)', (r) => r.permessi[k] || 0, k]));
   d.malattia.forEach(([k, n]) => c.push([n + ' ' + k + ' (giorni)', (r) => r.malattia[k] || 0, k]));
-  c.push(['Certificati', (r) => r.certificati.join(', '), 'cert'], ['Straordinario pagato (ore)', (r) => r.straordinarioPagato], ['Straordinario in banca ore (ore)', (r) => r.straordinarioBanca], ['Recupero (ore)', (r) => r.recupero]);
+  c.push(['Certificati', (r) => r.certificati.join(', '), 'cert'], ['Straordinario pagato (ore)', (r) => r.straordinarioPagato], ['Straordinario in banca ore (ore)', (r) => r.straordinarioBanca], ['Recupero Banca Ore (ore)', (r) => r.recupero]);
   (d.chiusure || []).forEach(([k, n]) => c.push(['Chiusura coperta con ' + n.toLowerCase() + ' (ore)', (r) => (r.chiusure || {})[k] || 0, 'ch-' + k]));
   d.fuori.forEach(([k, n]) => c.push([n + ' ' + k + ' (giorni)', (r) => r.fuori[k] || 0, k]));
   c.push(['Km', (r) => r.km], ['Spese (euro)', (r) => r.euro], ['Banca ore a fine mese (ore)', (r) => r.bancaOre === null ? '' : r.bancaOre], ['Richieste ancora da decidere', (r) => r.inAttesa], ['Note', (r) => noteRiep(r)]);
