@@ -34,8 +34,8 @@ header { background: #fff; border-bottom: 3px solid var(--ar); padding: 10px 16p
 .chi a.guida b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #fff; color: var(--ve-t); font-size: 14px; font-weight: 800; font-family: Georgia, serif; font-style: italic; }
 main { margin: 0; padding: 14px 24px; }
 @media (max-width: 520px) { main { padding: 10px; } }
-/* Sul telefono l'intestazione sta su una riga sola: a 375 px andava a capo e arrivava a 111 px (critica grafica del 17/12/2026). Il nome va su due righe piccole. */
-@media (max-width: 520px) { header { padding: 8px 12px; } .marchio { font-size: 17px; flex: 0 0 auto; } .marchio small { letter-spacing: .02em; white-space: nowrap; } .chi { display: flex; align-items: center; gap: 6px; } .chi a.guida { margin-left: 0; } #chi-nome { max-width: 5.5em; font-size: 13px; line-height: 1.15; text-align: right; } }
+/* Sul telefono l'intestazione sta su una riga sola: a 375 px andava a capo e arrivava a 111 px (critica grafica del 17/12/2026). Il nome va su due righe piccole. Il marchio resta a 19 px in grassetto: è «testo grande» e l'arancione su bianco (3,78:1) basta; a 17 px non basterebbe. */
+@media (max-width: 520px) { header { padding: 8px 12px; } .marchio { font-size: 19px; flex: 0 0 auto; } .marchio small { letter-spacing: .02em; white-space: nowrap; } .chi { display: flex; align-items: center; gap: 6px; } .chi a.guida { margin-left: 0; } #chi-nome { max-width: 5.5em; font-size: 13px; line-height: 1.15; text-align: right; } }
 @media (max-width: 359px) { .marchio { flex: 0 1 auto; } .marchio small { white-space: normal; } }
 .scheda { background: #fff; border: 1px solid var(--riga); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
 h1 { color: var(--ar); font-size: 26px; margin: 4px 0 6px; font-weight: 800; }
@@ -149,6 +149,7 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
 .riep td, .riep th { white-space: nowrap; }
 .riep td.n { text-align: right; }
 .nascosto { display: none !important; }
+.avviso-preavviso { margin: 10px 0 0; padding: 8px 10px; border-left: 4px solid #8a5a00; background: #fff1cc; color: #5c3d00; font-size: 15px; }
 .solo-ore { margin: 4px 0 6px; } .solo-ore > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--ar-t); text-decoration: underline; text-underline-offset: 3px; } .solo-ore[open] > summary { margin-bottom: 4px; }
 .centro { max-width: 420px; margin: 30px auto; }
 .errore-campo { color: var(--err); font-size: 14px; margin-top: 8px; font-weight: 600; }
@@ -355,6 +356,7 @@ const GRUPPO = { 'Ferie': '#e02020', 'Permessi': '#565c66', 'Malattia e infortun
 const num = (x) => String(Math.round(Number(x) * 100) / 100).replace('.', ',');
 function testoSaldo(b) {
   if (!b) return '';
+  if (b.impostato && b.saldo < 0) return testoSaldo0(b) + ' <span class="aiuto">Se al 31 agosto è ancora sotto zero, le ore mancanti si scalano dalle ex festività.</span>' + (b.inAttesa ? ' <span class="aiuto">· in attesa di approvazione: ' + (b.inAttesa > 0 ? '+' : '') + num(b.inAttesa) + ' ore</span>' : '');
   const att = b.inAttesa ? ' <span class="aiuto">· in attesa di approvazione: ' + (b.inAttesa > 0 ? '+' : '') + num(b.inAttesa) + ' ore</span>' : '';
   return testoSaldo0(b) + att;
 }
@@ -591,26 +593,45 @@ function apriModulo(chiave, r) {
   S.voce = v; S.modifica = r; S.scelte = {};
   $('m-titolo').innerHTML = icona(chiave).replace('class="ic"', 'class="ic" style="display:inline-flex;vertical-align:middle;margin-right:8px"') + esc(v.etichetta) + (r ? ' <span class="chiuso">modifica</span>' : '');
   let h = v.spiega ? '<p class="aiuto" style="margin:-6px 0 0">' + esc(v.spiega) + '</p>' : '';
+  if (chiave === 'ferie') S.scelte.tipo = r ? r.tipo || 'Ferie' : 'Ferie';
   if (v.tipi.length) {
-    h += '<label id="g-tipo">' + (chiave === 'permesso' ? 'Che permesso?' : chiave === 'malattia' ? 'Di che assenza si tratta?' : chiave === 'copertura' ? 'Con che cosa la copri?' : 'Che attività?') + '</label><div class="scelte" role="group" aria-labelledby="g-tipo" data-gruppo="tipo">' +
-      v.tipi.map((t) => '<button type="button" class="scelta' + (r && r.tipo === t ? ' si' : '') + '" data-valore="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>';
-    if (r) S.scelte.tipo = r.tipo;
-    if (chiave === 'copertura') h += '<p class="aiuto">Nei giorni di chiusura della scuola le ferie non si chiedono: se hai ferie dell\'anno prima, ex festività, permessi o banca ore da smaltire, qui scegli che cosa usare. Decide l\'Amministrazione; finché non risponde, e se non scegli niente, la chiusura vale come sempre (ferie, o banca ore nelle chiusure con banca ore).</p>';
+    h += '<label id="g-tipo">' + (chiave === 'ferie' ? 'Che cosa usi?' : chiave === 'permesso' ? 'Che permesso?' : chiave === 'malattia' ? 'Di che assenza si tratta?' : chiave === 'copertura' ? 'Con che cosa la copri?' : 'Che attività?') + '</label><div class="scelte" role="group" aria-labelledby="g-tipo" data-gruppo="tipo">' +
+      v.tipi.map((t) => '<button type="button" class="scelta' + ((chiave === 'ferie' ? S.scelte.tipo === t : r && r.tipo === t) ? ' si' : '') + '" data-valore="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>';
+    if (r && chiave !== 'ferie') S.scelte.tipo = r.tipo;
+    if (chiave === 'ferie') h += '<p class="aiuto">Le ferie si prendono a giornata intera o a mezza giornata. Le ex festività (4 giorni l\'anno) anche a ore.</p>';
+    if (chiave === 'copertura') h += '<p class="aiuto">Nei giorni di chiusura della scuola le ferie non si chiedono: se hai ferie dell\'anno prima o ex festività da smaltire, qui scegli che cosa usare, sempre a giornata intera. La banca ore nelle chiusure non si usa. Decide l\'Amministrazione; finché non risponde, e se non scegli niente, la chiusura vale come sempre.</p>';
   }
   h += '<label>' + (v.unGiorno ? 'Tocca il giorno' : 'Tocca i giorni sul calendario') + ' <span class="aiuto">' + (v.unGiorno ? 'si colora' : 'si colorano; toccali di nuovo per toglierli') + '</span></label><div id="f-cal"></div><div class="riepilogo-giorni" id="f-giorni"></div><div class="msg-cal" id="f-msg"></div>';
-  if (v.giornata) {
+  if (chiave === 'ferie') {
+    const quanto = !r || r.tutta ? 'tutta' : /^Mezza/.test(r.descrizione || '') ? 'mezza' : 'ore';
+    const parte = quanto === 'mezza' ? (/pomeriggio/.test(r.descrizione) ? 'pomeriggio' : 'mattina') : '';
+    Object.assign(S.scelte, { quanto: quanto, tutta: quanto === 'tutta', parte: parte });
+    const bot = (g, val, testo, si) => '<button type="button" class="scelta' + (si ? ' si' : '') + '" data-valore="' + val + '">' + testo + '</button>';
+    h += '<label id="g-quanto">Quanto?</label><div class="scelte" role="group" aria-labelledby="g-quanto" data-gruppo="quanto">' + bot('quanto', 'tutta', 'Giornata intera', quanto === 'tutta') + bot('quanto', 'mezza', 'Mezza giornata', quanto === 'mezza') +
+      '<button type="button" class="scelta' + (quanto === 'ore' ? ' si' : '') + (S.scelte.tipo === 'Ex festività' ? '' : ' nascosto') + '" id="b-qualche-ora" data-valore="ore">Qualche ora</button></div>';
+    h += '<div id="f-blocco-mezza" class="' + (quanto === 'mezza' ? '' : 'nascosto') + '"><label id="g-parte">Quale metà?</label><div class="scelte" role="group" aria-labelledby="g-parte" data-gruppo="parte">' + bot('parte', 'mattina', 'Mattina', parte === 'mattina') + bot('parte', 'pomeriggio', 'Pomeriggio', parte === 'pomeriggio') + '</div>' +
+      '<p class="aiuto">La mattina va dall\'inizio del tuo orario alla pausa, il pomeriggio dalla fine della pausa alla fine dell\'orario.</p><p class="aiuto" id="f-conto-mezza" aria-live="polite"></p></div>';
+    h += '<div id="f-blocco-ore" class="' + (quanto === 'ore' ? '' : 'nascosto') + '">' + campoOre(r) + '<p class="aiuto">Se tocchi più giorni, le ore valgono per ciascun giorno.</p></div>';
+  } else if (v.giornata) {
     const tutta = r ? r.tutta : true;
     S.scelte.tutta = tutta;
     h += '<label id="g-tutta">È tutta la giornata?</label><div class="scelte" role="group" aria-labelledby="g-tutta" data-gruppo="tutta"><button type="button" class="scelta' + (tutta ? ' si' : '') + '" data-valore="si">Sì, tutta la giornata</button><button type="button" class="scelta' + (!tutta ? ' si' : '') + '" data-valore="no">No, solo qualche ora</button></div>';
-    h += '<div id="f-blocco-ore" class="' + (tutta ? 'nascosto' : '') + '">' + campoOre(r) + '<p class="aiuto">Mezza giornata = 4 ore. Se tocchi più giorni, le ore valgono per ciascun giorno.</p></div>';
+    h += '<div id="f-blocco-ore" class="' + (tutta ? 'nascosto' : '') + '">' + campoOre(r) + '<p class="aiuto">Se tocchi più giorni, le ore valgono per ciascun giorno.</p></div>';
   }
   if (v.ore) h += campoOre(r);
+  if (chiave === 'recupero') {
+    const dr = DEROGHE.find((x) => r && r.tipo === 'Senza preavviso: ' + x.charAt(0).toLowerCase() + x.slice(1)) || '';
+    if (dr) S.scelte.deroga = dr;
+    h += '<p class="aiuto">Il recupero si chiede almeno 2 giorni prima, senza contare il giorno del recupero, e lo concede l\'Amministrazione secondo le esigenze dell\'ufficio.</p>' +
+      '<div id="f-blocco-deroga" class="nascosto"><p class="avviso-preavviso" id="f-preavviso"></p><label id="g-deroga">Il motivo <span class="aiuto">se c\'è</span></label><div class="scelte" role="group" aria-labelledby="g-deroga" data-gruppo="deroga">' +
+      DEROGHE.map((x) => '<button type="button" class="scelta' + (dr === x ? ' si' : '') + '" data-valore="' + esc(x) + '">' + esc(x) + '</button>').join('') + '</div></div>';
+  }
   if (chiave === 'straordinario') {
     const dest = r ? (r.bancaOre > 0 ? 'banca' : 'pagato') : '';
     if (dest) S.scelte.destinazione = dest;
     h += '<label id="g-dest">Queste ore come le vuoi?</label><div class="scelte" role="group" aria-labelledby="g-dest" data-gruppo="destinazione"><button type="button" class="scelta' + (dest === 'banca' ? ' si' : '') + '" data-valore="banca">In banca ore: le recupero più avanti</button><button type="button" class="scelta' + (dest === 'pagato' ? ' si' : '') + '" data-valore="pagato">Pagate in busta</button></div>';
   }
-  if (chiave === 'straordinario' || chiave === 'recupero' || chiave === 'permesso' || chiave === 'copertura') h += '<div class="banca" id="f-saldo">' + (S.banca ? testoSaldo(S.banca) : 'Banca ore: carico il saldo&hellip;') + '</div>';
+  if (chiave === 'straordinario' || chiave === 'recupero' || chiave === 'permesso') h += '<div class="banca" id="f-saldo">' + (S.banca ? testoSaldo(S.banca) : 'Banca ore: carico il saldo&hellip;') + '</div>';
   if (chiave === 'straordinario' && S.tetto) h += '<p class="aiuto" style="margin-top:-2px">Tetto della banca ore: ' + S.tetto + ' ore di saldo; oltre, le ore si pagano. La regola va ancora confermata dal Direttore: per ora l\'app avvisa e basta.</p>';
   if (v.km) h += '<div class="due"><div><label for="f-km">Chilometri</label><input id="f-km" inputmode="numeric" value="' + (r ? r.km : '') + '" placeholder="45"></div><div><label for="f-desc">Da dove a dove?</label><input id="f-desc" value="' + esc(r ? r.descrizione : '') + '" placeholder="Padova - Stanghella e ritorno"></div></div>';
   if (v.euro) h += '<div class="due"><div><label for="f-euro">Importo in euro</label><input id="f-euro" inputmode="decimal" value="' + (r ? String(r.euro).replace('.', ',') : '') + '" placeholder="12,50"></div><div><label for="f-desc">Che spesa?</label><input id="f-desc" value="' + esc(r ? r.descrizione : '') + '" placeholder="parcheggio"></div></div><p class="aiuto">Lo scontrino si consegna all\'Amministrazione.</p>';
@@ -669,8 +690,51 @@ function contoFascia(o, a, b) {
   else if (o.min > 360) return { errore: "quel giorno lavori più di 6 ore e nel tuo orario non c'è la pausa pranzo: per ora segna ore e minuti" };
   else min = b - a;
   if (min <= 0) return { errore: 'in quelle ore sei in pausa, non serve un permesso' };
-  if (min > o.min) return { errore: 'è più del tuo orario di quel giorno: scegli «Sì, tutta la giornata»' };
+  if (min > o.min) return { errore: 'è più del tuo orario di quel giorno: segna la giornata intera' };
   return { min: min, pausa: b - a - min };
+}
+/** Mezza giornata di ferie, come mezzaGiornata_ del server: mattina = dall'inizio dell'orario alla pausa, pomeriggio = dalla fine
+ *  della pausa alla fine; con le sole ore la metà del giorno; un giorno senza pausa non si divide. */
+function mezzaGiornata(o, parte) {
+  if (!o) return { errore: "per quel giorno il tuo orario non è ancora scritto nell'app" };
+  if (!o.min) return { errore: 'quel giorno non lavori' };
+  if (o.fasce) {
+    if (o.fasce.length < 2) return { errore: 'quel giorno lavori senza pausa: ferie a giornata intera' };
+    const f = parte === 'mattina' ? o.fasce.slice(0, 1) : o.fasce.slice(1);
+    return { min: f.reduce((t, x) => t + x[1] - x[0], 0), dalle: f[0][0], alle: f[f.length - 1][1] };
+  }
+  if (o.min <= 360) return { errore: 'quel giorno lavori ' + num(o.min / 60) + ' ore senza pausa: ferie a giornata intera' };
+  return { min: Math.round(o.min / 2), meta: true };
+}
+function aggiornaMezza() {
+  const el = $('f-conto-mezza');
+  if (!el || S.scelte.quanto !== 'mezza') return;
+  const giorni = [...S.cal.scelti].sort();
+  if (!S.scelte.parte) { el.textContent = 'Scegli mattina o pomeriggio.'; return; }
+  if (!giorni.length) { el.textContent = 'Tocca il giorno sul calendario e qui vedi quante ore sono.'; return; }
+  el.innerHTML = giorni.map((g) => {
+    const o = orarioIl(S.orari, g), c = mezzaGiornata(o, S.scelte.parte);
+    if (c.errore) return gg(g) + ': <span style="color:#b00020">' + esc(c.errore) + '</span>';
+    const ore = '<b>' + oreTesto(Math.floor(c.min / 60), c.min % 60) + '</b>';
+    return gg(g) + ': ' + (c.meta ? ore + ', la metà delle tue ' + num(o.min / 60) + ' ore: nel tuo orario non c\'è l\'ora d\'inizio' : S.scelte.parte + ' ' + hhmm(c.dalle) + '-' + hhmm(c.alle) + ', ' + ore);
+  }).join('<br>');
+}
+/** Recupero dalla banca ore: almeno 2 giorni prima, senza contare il giorno del recupero, salvo i tre motivi dell'accordo. */
+const DEROGHE = ['Lutto', 'Malattia di genitori, figli o coniuge', 'Esami clinici urgenti'];
+function oggiIso() { const d = new Date(); return isoDi(new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))); }
+function senzaPreavviso() {
+  if (S.voce.chiave !== 'recupero') return '';
+  const g = [...S.cal.scelti][0], oggi = oggiIso();
+  if (!g || g < oggi || (S.modifica && S.modifica.dal === g)) return '';
+  const d = dataDi(g); d.setUTCDate(d.getUTCDate() - 2);
+  return isoDi(d) < oggi ? isoDi(d) : '';
+}
+function aggiornaPreavviso() {
+  const bl = $('f-blocco-deroga');
+  if (!bl) return;
+  const entro = senzaPreavviso();
+  bl.classList.toggle('nascosto', !entro);
+  if (entro) $('f-preavviso').textContent = 'Attenzione: il recupero si chiede almeno 2 giorni prima, e per il ' + gg([...S.cal.scelti][0]) + ' andava chiesto entro il ' + gg(entro) + '. Puoi inviarlo lo stesso: arriva all\'Amministrazione come «senza preavviso». Se vale uno di questi motivi, sceglilo:';
 }
 function testoGiorno(g) { return !g || !g.min ? '' : g.fasce ? g.fasce.map((f) => hhmm(f[0]) + '-' + hhmm(f[1])).join(', ') : num(g.min / 60); }
 /** Finché il mese non è caricato l'orario non si sa: decide il server. */
@@ -693,7 +757,7 @@ function unoAUno() { return !!(S.voce.giornata && S.scelte.tutta === false); }
 function testoPeriodo(p) { return p.dal === p.al ? gg(p.dal) : 'dal ' + gg(p.dal) + ' al ' + gg(p.al); }
 function riepilogoGiorni() {
   const n = S.cal.scelti.size;
-  aggiornaConto();
+  aggiornaConto(); aggiornaMezza(); aggiornaPreavviso();
   $('f-giorni').textContent = !n ? 'Nessun giorno scelto.' : (n === 1 ? '1 giorno' : n + ' giorni') + (VOCI_LAVORO.includes(S.voce.chiave) ? ' di lavoro: ' : ': ') + periodiDaGiorni(S.cal.scelti, unoAUno(), saltabile).map(testoPeriodo).join(', ');
 }
 function disegnaCalScelta() {
@@ -753,7 +817,7 @@ $('m-campi').addEventListener('click', (ev) => {
   const cella = ev.target.closest('[data-giorno]');
   if (cella) {
     const iso = cella.dataset.giorno, c = S.cal.scelti, e = enteBloccato(iso);
-    if (e && !c.has(iso)) { msgCal('Il ' + gg(iso) + ' è ' + ENTE[e.tipo][1].toLowerCase() + ': vale già per tutti, non serve segnarlo. Se vuoi coprirlo con ore arretrate o banca ore, usa «Chiusura della scuola: come la copro».', 'err'); return; }
+    if (e && !c.has(iso)) { msgCal('Il ' + gg(iso) + ' è ' + ENTE[e.tipo][1].toLowerCase() + ': vale già per tutti, non serve segnarlo. Se vuoi coprirlo con ferie dell\'anno prima o ex festività, usa «Chiusura della scuola: come la copro».', 'err'); return; }
     if (nonChiusura(iso) && !c.has(iso)) { msgCal('Il ' + gg(iso) + ' non è una chiusura della scuola in cui lavoreresti: qui si scelgono solo i giorni di chiusura, quelli colorati nel calendario.', 'err'); return; }
     if (fuoriLavoro(iso) && !c.has(iso)) { msgCal(senzaOrario(iso) ? "Il tuo orario non è ancora scritto nell'app: ferie, permessi e recuperi si potranno segnare quando l'Amministrazione l'avrà scritto. Malattia, straordinari e il resto si segnano già." : 'Il ' + NOMI_GG[dataDi(iso).getUTCDay()] + ' non lavori secondo il tuo orario: ferie, permessi e recuperi si segnano solo nei giorni di lavoro. Se l\'orario non è giusto, dillo all\'Amministrazione.', 'err'); return; }
     msgCal(S.cal.gia ? '' : 'Un momento: carico i giorni già segnati…', S.cal.gia ? '' : 'attesa');
@@ -767,6 +831,18 @@ $('m-campi').addEventListener('click', (ev) => {
   const g = b.parentElement.dataset.gruppo;
   b.parentElement.querySelectorAll('.scelta').forEach((x) => { x.classList.toggle('si', x === b); x.setAttribute('aria-pressed', String(x === b)); });
   if (g === 'tipo') S.scelte.tipo = b.dataset.valore;
+  if (g === 'tipo' && S.voce.chiave === 'ferie') {
+    const ef = S.scelte.tipo === 'Ex festività';
+    $('b-qualche-ora').classList.toggle('nascosto', !ef);
+    if (!ef && S.scelte.quanto === 'ore') $('m-campi').querySelector('[data-gruppo="quanto"] [data-valore="tutta"]').click();
+  }
+  if (g === 'quanto') {
+    S.scelte.quanto = b.dataset.valore; S.scelte.tutta = S.scelte.quanto === 'tutta';
+    $('f-blocco-mezza').classList.toggle('nascosto', S.scelte.quanto !== 'mezza'); $('f-blocco-ore').classList.toggle('nascosto', S.scelte.quanto !== 'ore');
+    riepilogoGiorni();
+  }
+  if (g === 'parte') { S.scelte.parte = b.dataset.valore; aggiornaMezza(); }
+  if (g === 'deroga') S.scelte.deroga = b.dataset.valore;
   if (g === 'destinazione') S.scelte.destinazione = b.dataset.valore;
   if (g === 'tutta') { S.scelte.tutta = b.dataset.valore === 'si'; $('f-blocco-ore').classList.toggle('nascosto', S.scelte.tutta); riepilogoGiorni(); aggiornaConto(); }
 });
@@ -774,7 +850,11 @@ const val = (id) => ($(id) ? $(id).value : '');
 $('b-salva').addEventListener('click', async () => {
   const base = { voce: S.voce.chiave, tipo: S.scelte.tipo || '', tutta: S.scelte.tutta === true, ore: val('f-ore'), minuti: val('f-minuti'), dalle: val('f-dalle'), alle: val('f-alle'), km: val('f-km'), euro: val('f-euro'), descrizione: val('f-desc'), note: val('f-note'), certificato: val('f-certificato'), destinazione: S.scelte.destinazione || '' };
   const periodi = periodiDaGiorni(S.cal.scelti, unoAUno(), saltabile);
+  const ferie = S.voce.chiave === 'ferie';
+  if (ferie) Object.assign(base, { mezza: S.scelte.quanto === 'mezza' ? S.scelte.parte || '' : '' }, S.scelte.quanto === 'ore' ? {} : { ore: '', minuti: '', dalle: '', alle: '' });
+  base.deroga = senzaPreavviso() ? S.scelte.deroga || '' : '';
   $('m-errore').textContent = '';
+  if (ferie && S.scelte.quanto === 'mezza' && !S.scelte.parte) { $('m-errore').textContent = 'Scegli mattina o pomeriggio.'; return; }
   if (!periodi.length) { $('m-errore').textContent = 'Tocca almeno un giorno sul calendario.'; return; }
   if (S.voce.chiave === 'straordinario' && !base.destinazione) { $('m-errore').textContent = 'Scegli se queste ore vanno in banca ore o le vuoi pagate.'; return; }
   if (S.modifica && periodi.length > 1) { $('m-errore').textContent = 'In modifica si sceglie un periodo solo, di giorni attaccati.'; return; }
@@ -786,7 +866,7 @@ $('b-salva').addEventListener('click', async () => {
     else r = await server('salvaSegnalazioni', S.token, periodi.map((p) => Object.assign({}, base, p)));
     const b0 = S.banca, nuove = (Number(base.ore || 0) + Number(base.minuti || 0) / 60) * periodi.length;
     const oltre = S.voce.chiave === 'straordinario' && base.destinazione === 'banca' && !S.modifica && S.tetto && b0 && b0.impostato ? Math.round((b0.saldo + Math.max(0, b0.inAttesa || 0) + nuove) * 100) / 100 : 0;
-    const avv = (testo) => avviso(oltre > S.tetto ? testo + ' Attenzione: con queste ore la banca ore arriva a ' + num(oltre) + ', oltre il tetto di ' + S.tetto + ': l\'Amministrazione ti dirà se vanno pagate.' : testo);
+    const avv = (testo) => avviso(r && r.avviso && !base.deroga ? testo + ' ' + r.avviso : oltre > S.tetto ? testo + ' Attenzione: con queste ore la banca ore arriva a ' + num(oltre) + ', oltre il tetto di ' + S.tetto + ': l\'Amministrazione ti dirà se vanno pagate.' : testo);
     svuotaMesi();
     const st = r && r.stato, chi = S.io.ruolo === 'amministrazione' ? 'al Direttore' : 'all\'Amministrazione';
     avv(st === 'comunicata' ? (S.modifica ? 'Modifica inviata ' : 'Fatto: comunicazione inviata ') + chi + '.'
@@ -802,6 +882,7 @@ function descrivi(r) {
   const p = [];
   if (r.tipo) p.push(r.tipo);
   const fascia = r.dalle ? 'dalle ' + r.dalle + ' alle ' + r.alle + ', ' : '';
+  if (r.voce === 'ferie' && !r.tutta && r.descrizione) p.push(r.descrizione.toLowerCase());
   if (r.voce === 'ferie' || r.voce === 'permesso') p.push(r.tutta ? 'tutta la giornata' : fascia + oreTesto(r.ore, r.minuti));
   if (r.giorniLavoro !== undefined && r.dal !== r.al) p.push((r.giorniLavoro === 1 ? '1 giorno di lavoro' : r.giorniLavoro + ' giorni di lavoro') + (r.oreLavoro ? ' (' + num(r.oreLavoro) + ' ore)' : ''));
   if (r.voce === 'straordinario') p.push(oreTesto(r.ore, r.minuti));
