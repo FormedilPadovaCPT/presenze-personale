@@ -119,12 +119,16 @@ button:disabled { opacity: .5; cursor: default; }
 .numero { background: #fff; border: 1px solid var(--riga); border-radius: 10px; padding: 7px 11px; font-size: 14px; }
 .numero b { color: #333; font-size: 17px; }
 .contatori { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 8px; margin: 6px 0 14px; }
-.contatore { background: #fff; border: 1px solid var(--riga); border-top: 4px solid var(--gr); border-radius: 10px; padding: 9px 12px 10px; }
-.contatore h4 { margin: 0; font-size: 15px; color: #333; font-weight: 700; }
+/* I riquadri dei conti hanno lo stile delle voci di «Segnala»: icona colorata, fondo grigio chiaro, riga di colore sotto (17/12/2026, chiesto dall'Amministrazione). */
+.contatore { --cc: var(--gr); background: #f4f5f6; border: 0; border-bottom: 5px solid var(--cc); border-radius: 10px; padding: 12px 12px 10px; }
+.contatore .testa { display: flex; align-items: flex-start; gap: 10px; }
+.contatore .ic { width: 36px; height: 36px; border-radius: 8px; background: var(--cc); }
+.contatore .ic svg { width: 21px; height: 21px; }
+.contatore h4 { margin: 0; font-size: 17px; color: #333; font-weight: 700; line-height: 1.1; }
 .contatore .per { font-size: 12.5px; color: var(--tenue); }
 .contatore .resta { font-size: 26px; font-weight: 700; color: #333; line-height: 1.15; margin-top: 6px; }
 .contatore .resta small { font-size: 14px; font-weight: 600; color: var(--tenue); }
-.contatore .barra { height: 6px; background: #eceef1; border-radius: 3px; margin: 6px 0 5px; overflow: hidden; }
+.contatore .barra { height: 6px; background: #dfe2e6; border-radius: 3px; margin: 6px 0 5px; overflow: hidden; }
 .contatore .barra i { display: block; height: 100%; }
 .contatore .det { font-size: 13px; color: var(--tenue); line-height: 1.35; }
 .contatore .det b { color: var(--err); }
@@ -160,6 +164,28 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
 .persona-fuori.parte { background: #fff1cc; color: #8a5a00; }
 .persona-fuori.fuori { background: #ece4f7; color: #5b3a8a; }
 .persona-fuori.attesa { outline: 1px dashed currentColor; opacity: .85; }
+/* «Chi c'è» in due metà (17/12/2026): a sinistra tutti col loro orario del giorno scelto, verde chi c'è; a destra le due settimane. */
+.chi-oggi { border: 1.5px solid var(--riga); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; background: #fff; }
+.chi-oggi h3 { margin: 0; font-size: 18px; color: #333; }
+.chi-oggi > .aiuto { margin: 2px 0 8px; }
+.chi-tutti { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.chi-tutti li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 6px 10px; border-radius: 8px; background: #f4f5f6; border-left: 5px solid #c9ccd1; }
+.chi-tutti .nome { font-weight: 700; color: #333; }
+.chi-tutti .ora { grid-column: 1; font-size: 13.5px; color: var(--tenue); }
+.chi-tutti .st { grid-row: 1 / span 2; grid-column: 2; font-size: 13px; font-weight: 700; text-align: right; max-width: 12em; }
+.chi-tutti li.presente { background: #eef6dd; border-left-color: var(--ve); }
+.chi-tutti li.presente .st { color: var(--ve-t); }
+.chi-tutti li.parte { background: #fff6dc; border-left-color: #e0a800; }
+.chi-tutti li.parte .st { color: #8a5a00; }
+.chi-tutti li.fuori { background: #f3eefa; border-left-color: #8a5cc2; }
+.chi-tutti li.fuori .st { color: #5b3a8a; }
+.chi-tutti li.assente { background: #fbecea; border-left-color: #d9534f; }
+.chi-tutti li.assente .st { color: #8a1212; }
+.chi-tutti li.attesa { border-left-style: dashed; }
+.chi-tutti li.riposo, .chi-tutti li.ente, .chi-tutti li.senza { opacity: .8; }
+.chi-tutti li.riposo .st, .chi-tutti li.ente .st, .chi-tutti li.senza .st { color: var(--tenue); font-weight: 600; }
+.chi-giorno[role="button"] { cursor: pointer; }
+.chi-giorno.scelto { outline: 3px solid var(--ve); outline-offset: -2px; border-radius: 10px; padding-left: 10px; padding-right: 10px; }
 .copertura { font-size: 14px; margin-top: 6px; background: #f5f6f7; border-radius: 8px; padding: 6px 10px; }
 .tetto { color: #b3261e; font-weight: 700; }
 .riep td, .riep th { white-space: nowrap; }
@@ -187,7 +213,9 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
   .mese-corpo { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 20px; align-items: start; }
   .mese-corpo .lista-seg { grid-template-columns: 1fr; }
   .giorno { min-height: 64px; }
-  #ch-elenco { display: grid; grid-template-columns: repeat(var(--colonne, 5), minmax(0, 1fr)); gap: 8px; }
+  .chi-due { display: grid; grid-template-columns: minmax(320px, 2fr) 3fr; gap: 16px; align-items: start; }
+  .chi-oggi { margin-bottom: 0; position: sticky; top: 8px; }
+  #ch-elenco { display: grid; grid-template-columns: repeat(var(--colonne, 5), minmax(0, 1fr)); gap: 8px; align-content: start; }
   .chi-giorno { display: block; border: 1px solid var(--riga); border-radius: 10px; padding: 8px 10px 10px; min-height: 118px; background: #fff; }
   .chi-giorno .data { margin-bottom: 7px; padding-bottom: 5px; border-bottom: 1px solid var(--riga); }
   .chi-giorno .dd { display: inline; margin-left: 4px; font-weight: 600; color: var(--tenue); }
@@ -326,7 +354,14 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
       <div class="scheda">
         <div class="mese-nav"><button class="piccolo muto" data-sposta-chi="-14" aria-label="Indietro">&lsaquo;</button><b id="ch-titolo"></b><button class="piccolo muto" data-sposta-chi="14" aria-label="Avanti">&rsaquo;</button></div>
         <p class="aiuto" id="ch-aiuto"></p>
-        <div id="ch-elenco"></div>
+        <div class="chi-due">
+          <section class="chi-oggi" aria-labelledby="ch-g-titolo">
+            <h3 id="ch-g-titolo"></h3>
+            <p class="aiuto" id="ch-g-conta"></p>
+            <ul class="chi-tutti" id="ch-tutti"></ul>
+          </section>
+          <div id="ch-elenco"></div>
+        </div>
       </div>
     </div>
 
@@ -404,7 +439,10 @@ const ICONE = {
   fuori: '<rect x="4" y="3" width="16" height="14" rx="2"/><path d="M4 11h16M7 21v-4M17 21v-4M8 14h.01M16 14h.01"/>',
   km: '<path d="M5 17h14v-5l-2-5H7l-2 5z"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/><path d="M5 12h14"/>',
   spese: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
-  copertura: '<path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6M9 11h6"/>'
+  copertura: '<path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6M9 11h6"/>',
+  assemblea: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 2 6 5.5"/>',
+  visita: '<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M12 9v7M8.5 12.5h7M9 5V3h6v2"/>',
+  mese: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h3M7 17h3M14 14h3"/>'
 };
 const COLORI = { ferie: '#e02020', permesso: '#565c66', malattia: '#8b1e5a', straordinario: '#5f7d1c', recupero: '#2e7cb1', fuori: '#8a5cc2', km: '#9b6e00', spese: '#1f7a3a', copertura: '#238554' };
 const GRUPPO = { 'Ferie': '#e02020', 'Permessi': '#565c66', 'Malattia e infortunio': '#8b1e5a', 'Straordinario': '#5f7d1c', 'Altro': '#8a5cc2' };
@@ -1017,7 +1055,7 @@ async function caricaMese() {
     (d.chiuso ? '<p><span class="chiuso">Mese chiuso dall\'Amministrazione</span> Per cambiare qualcosa chiedi a lei.</p>' : '');
   $('mm-consegna').innerHTML = testoConsegna(d);
   const t = d.riepilogo;
-  $('mm-contatori').innerHTML = disegnaContatori({ banca: d.bancaOre, ferie: d.ferie }) + cartaConta({ titolo: nomeMese(d.mese).replace(/^./, (c) => c.toUpperCase()), per: 'questo mese', colore: 'var(--gr)', totale: 0, usato: 0,
+  $('mm-contatori').innerHTML = disegnaContatori({ banca: d.bancaOre, ferie: d.ferie }) + cartaConta({ titolo: nomeMese(d.mese).replace(/^./, (c) => c.toUpperCase()), per: 'questo mese', colore: 'var(--gr)', icona: 'mese', totale: 0, usato: 0,
     grande: t.segnalazioni + ' <small>' + (t.segnalazioni === 1 ? 'segnalazione' : 'segnalazioni') + '</small>',
     det: [t.orePermesso ? oreN(t.orePermesso) + ' di permesso' : '', t.oreStraordinario ? oreN(t.oreStraordinario) + ' di straordinario' + (t.oreInBanca ? ', ' + num(t.oreInBanca) + ' in banca' : '') : '',
       t.oreRecupero ? oreN(t.oreRecupero) + ' recuperate' : '', t.km ? num(t.km) + ' km' : '', t.euro ? euro(t.euro) + ' di spese' : ''] });
@@ -1134,7 +1172,7 @@ async function caricaRichieste() {
  */
 function cartaConta(o) {
   const pieno = o.totale > 0 ? Math.min(100, Math.max(0, Math.round(o.usato / o.totale * 100))) : 0;
-  return '<div class="contatore" style="border-top-color:' + o.colore + '"><h4>' + esc(o.titolo) + '</h4><div class="per">' + o.per + '</div>' +
+  return '<div class="contatore" style="--cc:' + o.colore + '"><div class="testa">' + (o.icona ? '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24">' + ICONE[o.icona] + '</svg></span>' : '') + '<div><h4>' + esc(o.titolo) + '</h4><div class="per">' + o.per + '</div></div></div>' +
     '<div class="resta">' + o.grande + '</div>' + (o.totale > 0 ? '<div class="barra" aria-hidden="true"><i style="width:' + pieno + '%;background:' + o.colore + '"></i></div>' : '') +
     '<div class="det">' + o.det.filter(Boolean).join('<br>') + '</div></div>';
 }
@@ -1143,18 +1181,18 @@ const oreN = (x) => num(x) + (Math.abs(x) === 1 ? ' ora' : ' ore');
 function disegnaContatori(c) {
   if (!c) return '';
   const h = [], b = c.banca, f = c.ferie;
-  if (b) h.push(cartaConta({ titolo: 'Banca ore', per: 'saldo di oggi', colore: 'var(--ve-t)', totale: 0, usato: 0,
+  if (b) h.push(cartaConta({ titolo: 'Banca ore', per: 'saldo di oggi', colore: COLORI.recupero, icona: 'recupero', totale: 0, usato: 0,
     grande: b.impostato ? num(b.saldo) + ' <small>ore</small>' : '&mdash;',
     det: [b.impostato ? (S.tetto ? 'tetto ' + S.tetto + ' ore' : '') : "il saldo di partenza lo scrive l'Amministrazione", b.inAttesa ? 'in attesa: ' + (b.inAttesa > 0 ? '+' : '') + oreN(b.inAttesa) : ''] }));
-  if (f) [['ferie', 'Ferie', 'var(--ar-t)'], ['permessi', 'Ex festività e ROL', 'var(--ar)']].forEach(([k, t, col]) => {
+  if (f) [['ferie', 'Ferie', COLORI.ferie, 'ferie'], ['permessi', 'Ex festività e ROL', COLORI.permesso, 'permesso']].forEach(([k, t, col, ic]) => {
     const x = f[k], tot = f.scritte ? x.spettanti + x.residuo : 0;
-    h.push(cartaConta({ titolo: t, per: 'anno ' + f.anno, colore: col, totale: tot, usato: x.usate,
+    h.push(cartaConta({ titolo: t, per: 'anno ' + f.anno, colore: col, icona: ic, totale: tot, usato: x.usate,
       grande: f.scritte ? num(x.restano) + ' <small>ore restano</small>' : num(x.usate) + ' <small>ore usate</small>',
       det: [f.scritte ? 'di ' + oreN(tot) + (x.residuo ? ' (' + num(x.residuo) + " dall'anno prima)" : '') + ' · usate ' + num(x.usate) : "le spettanze le scrive l'Amministrazione",
         f.scritte && f.mediaGiorno ? 'circa ' + num(Math.round(x.restano / (f.mediaGiorno / 60) * 2) / 2) + ' giorni' : '',
         x.inAttesa ? 'in attesa: ' + oreN(x.inAttesa) : '', f.scritte && x.restano < 0 ? '<b>oltre le ore spettanti</b>' : ''] }));
   });
-  if (c.annui) c.annui.voci.forEach((v) => h.push(cartaConta({ titolo: v.nome, per: 'anno formativo ' + c.annui.anno, colore: 'var(--gr)', totale: v.spettanti, usato: v.usate,
+  if (c.annui) c.annui.voci.forEach((v) => h.push(cartaConta({ titolo: v.nome, per: 'anno formativo ' + c.annui.anno, colore: /visit/i.test(v.nome) ? COLORI.malattia : COLORI.permesso, icona: /visit/i.test(v.nome) ? 'visita' : 'assemblea', totale: v.spettanti, usato: v.usate,
     grande: num(v.restano) + ' <small>ore restano</small>',
     det: ['di ' + oreN(v.spettanti) + (v.daContratto ? ' del contratto' : '') + ' · usate ' + num(v.usate), v.inAttesa ? 'in attesa: ' + oreN(v.inAttesa) : '',
       v.oltreOre ? '<b>' + oreN(v.oltreOre) + ' oltre</b>: ' + esc(v.oltre) : '', v.senzaOre ? (v.senzaOre === 1 ? '1 giorno' : v.senzaOre + ' giorni') + ' senza orario: non contati' : ''] })));
@@ -1321,16 +1359,43 @@ async function caricaChi() {
   let d; try { d = await server('chiCe', S.token, dal); } catch (e) { $('ch-elenco').innerHTML = ''; return; }
   $('ch-titolo').textContent = gg(d.dal).slice(0, 5) + ' – ' + gg(d.al);
   const oggi = oggiIso(), cosa = { assente: 'assente', fuori: 'fuori sede' };
+  S.chiDati = d;
+  if (!d.giorni.some((g) => g.data === S.chiScelto)) S.chiScelto = (d.giorni.find((g) => g.data >= oggi) || d.giorni[0] || {}).data;
   const sab = d.giorni.some((g) => dataDi(g.data).getUTCDay() === 6);
   $('ch-elenco').style.setProperty('--colonne', sab ? 6 : 5);
   $('ch-elenco').innerHTML = d.giorni.map((g) => {
     const e = g.ente ? '<span class="chiuso" style="background:' + (ENTE[g.ente.tipo] || ENTE.altro)[0] + ';color:#333">' + esc(g.ente.etichetta) + '</span> ' : '';
     const fuori = g.assenti.map((x) => '<span class="persona-fuori ' + x.stato + (x.attesa ? ' attesa' : '') + '">' + esc(x.nome) + ' · ' + (cosa[x.stato] || 'in parte, ' + esc(x.testo)) + (x.attesa ? ' (da decidere)' : '') + (x.voce ? ' · <i>' + esc(x.voce) + '</i>' : '') + '</span>').join('');
     const gs = dataDi(g.data).getUTCDay();
-    return '<div class="chi-giorno' + (g.data === oggi ? ' oggi' : '') + '" style="grid-column:' + (gs || 7) + '"><div class="data">' + NOMI_SETT[gs] + '<span class="dd">' + gg(g.data).slice(0, 5) + '</span></div><div>' + e + (fuori || (g.ente ? '' : '<span class="aiuto">Ci sono tutti.</span>')) +
+    return '<div class="chi-giorno' + (g.data === oggi ? ' oggi' : '') + (g.data === S.chiScelto ? ' scelto' : '') + '" role="button" tabindex="0" data-giorno="' + g.data + '" aria-pressed="' + (g.data === S.chiScelto) + '" aria-label="Chi c\'è ' + NOMI_SETT[gs] + ' ' + gg(g.data) + '" style="grid-column:' + (gs || 7) + '"><div class="data">' + NOMI_SETT[gs] + '<span class="dd">' + gg(g.data).slice(0, 5) + '</span></div><div>' + e + (fuori || (g.ente ? '' : '<span class="aiuto">Ci sono tutti.</span>')) +
       (g.riposo.length ? '<div class="aiuto">Non lavorano per orario: ' + esc(g.riposo.join(', ')) + '</div>' : '') + '</div></div>';
   }).join('') || '<p class="vuoto">Nessun giorno di lavoro in queste due settimane.</p>';
+  disegnaChiTutti();
 }
+/** La metà sinistra di «Chi c'è»: tutti, col loro orario del giorno scelto; verde chi c'è (chiesto dall'utente il 17/12/2026). */
+function disegnaChiTutti() {
+  const d = S.chiDati, g = d && d.giorni.find((x) => x.data === S.chiScelto);
+  if (!g) { $('ch-g-titolo').textContent = ''; $('ch-g-conta').textContent = ''; $('ch-tutti').innerHTML = ''; return; }
+  const gs = dataDi(g.data).getUTCDay();
+  $('ch-g-titolo').textContent = NOMI_SETT[gs].replace(/^./, (c) => c.toUpperCase()) + ' ' + gg(g.data) + (g.data === oggiIso() ? ', oggi' : '');
+  const quanti = g.tutti.filter((x) => x.stato === 'presente' || x.stato === 'parte').length, lavorano = g.tutti.filter((x) => x.orario).length;
+  $('ch-g-conta').textContent = g.ente ? (g.ente.etichetta || 'Giorno di chiusura') + ': non lavora nessuno.' : 'In sede ' + quanti + ' su ' + lavorano + ' che quel giorno lavorano per orario. Tocca un giorno delle settimane per vederlo qui.';
+  const parola = { presente: "c'è", fuori: 'fuori sede', assente: 'assente', riposo: 'non lavora', ente: 'chiusura', senza: 'orario da scrivere' };
+  $('ch-tutti').innerHTML = g.tutti.map((x) => {
+    const st = x.stato === 'parte' ? 'in parte, ' + esc(x.testo) : parola[x.stato] || '';
+    return '<li class="' + x.stato + (x.attesa ? ' attesa' : '') + '"><span class="nome">' + esc(x.nome) + '</span><span class="st">' + st + (x.attesa ? ' (da decidere)' : '') + (x.voce ? '<br><i style="font-weight:400">' + esc(x.voce) + '</i>' : '') + '</span>' +
+      '<span class="ora">' + (x.orario ? esc(/:/.test(x.orario) ? x.orario.replace(/, /g, ' · ') : x.orario + ' ore') : x.stato === 'riposo' ? 'non è un suo giorno di lavoro' : '&nbsp;') + '</span></li>';
+  }).join('');
+}
+function scegliGiornoChi(el) {
+  if (!el) return;
+  S.chiScelto = el.dataset.giorno;
+  document.querySelectorAll('#ch-elenco .chi-giorno').forEach((c) => { const si = c.dataset.giorno === S.chiScelto; c.classList.toggle('scelto', si); c.setAttribute('aria-pressed', si); });
+  disegnaChiTutti();
+  if (window.matchMedia('(max-width: 899px)').matches) $('ch-g-titolo').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('ch-elenco').addEventListener('click', (ev) => scegliGiornoChi(ev.target.closest('[data-giorno]')));
+$('ch-elenco').addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { const el = ev.target.closest('[data-giorno]'); if (el) { ev.preventDefault(); scegliGiornoChi(el); } } });
 function oggiIso() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 /** La riga d'orario che vale oggi; se ce n'è solo una che comincia più avanti, quella. */
 function orarioAttuale(lista) {
