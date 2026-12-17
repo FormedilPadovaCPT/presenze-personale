@@ -562,9 +562,10 @@ function oraInput(x) { const m = /^(\d{1,2}):(\d{2})$/.exec(x || ''); return m ?
  *  le sole ore restano come seconda strada, chiusa, per chi non sa l'orario preciso (chiesto dall'utente il 17/12/2026). */
 function campoOre(r) {
   const oreMin = '<div class="due"><div><label for="f-ore">Ore</label><select id="f-ore">' + opzioniOre(r ? r.ore : 0) + '</select></div><div><label for="f-minuti">Minuti</label><select id="f-minuti">' + opzioniMinuti(r ? r.minuti : 0) + '</select></div></div>';
-  if (!VOCI_LAVORO.includes(S.voce.chiave)) return oreMin;
+  const str = S.voce.chiave === 'straordinario';
+  if (!VOCI_LAVORO.includes(S.voce.chiave) && !str) return oreMin;
   const soloOre = !!(r && !r.dalle && (Number(r.ore) || Number(r.minuti)));
-  return '<p class="aiuto" style="margin:10px 0 2px">Scrivi <b>dalle</b> e <b>alle</b>: le ore le conta l\'app sul tuo orario, e toglie da sola la pausa.</p>' +
+  return '<p class="aiuto" style="margin:10px 0 2px">' + (str ? 'Scrivi <b>dalle</b> e <b>alle</b>: le ore le conta l\'app.' : 'Scrivi <b>dalle</b> e <b>alle</b>: le ore le conta l\'app sul tuo orario, e toglie da sola la pausa.') + '</p>' +
     '<div class="due"><div><label for="f-dalle">Dalle</label><input type="time" id="f-dalle" value="' + oraInput(r && r.dalle) + '"></div><div><label for="f-alle">Alle</label><input type="time" id="f-alle" value="' + oraInput(r && r.alle) + '"></div></div><p class="aiuto" id="f-conto" aria-live="polite"></p>' +
     '<details class="solo-ore" id="f-solo-ore"' + (soloOre ? ' open' : '') + '><summary>Non sai l\'orario preciso? Scrivi solo quante ore</summary>' + oreMin + '</details>';
 }
@@ -578,6 +579,14 @@ function aggiornaConto() {
   if (a === null || b === null) { el.textContent = 'Scrivi tutte e due le ore.'; return; }
   if (b <= a) { el.textContent = "L'ora di fine viene prima di quella d'inizio."; return; }
   const giorni = [...S.cal.scelti].sort();
+  if (S.voce.chiave === 'straordinario') {
+    // Fuori orario: le ore sono dalle-alle. Se si accavalla all'orario del giorno lo si dice, senza fermare: decide l'Amministrazione.
+    const o = giorni.length ? orarioIl(S.orari, giorni[0]) : null;
+    const dentro = o && o.fasce ? o.fasce.reduce((t, f) => t + Math.max(0, Math.min(b, f[1]) - Math.max(a, f[0])), 0) : 0;
+    el.innerHTML = '<b>' + oreTesto(Math.floor((b - a) / 60), (b - a) % 60) + '</b>' + (b - a > 720 ? '. <span style="color:#b00020">Al massimo si segnano 12 ore.</span>' : '') +
+      (dentro ? '<br><span style="color:#b00020">Attenzione: ' + oreTesto(Math.floor(dentro / 60), dentro % 60) + ' cadono dentro il tuo orario di quel giorno (' + o.fasce.map((f) => hhmm(f[0]) + '-' + hhmm(f[1])).join(', ') + '). Lo straordinario è il tempo fuori orario: controlla le ore. Puoi inviare lo stesso.</span>' : '');
+    return;
+  }
   if (!giorni.length) { el.textContent = 'Tocca il giorno sul calendario e qui vedi quante ore sono.'; return; }
   el.innerHTML = giorni.map((g) => { const c = contoFascia(orarioIl(S.orari, g), a, b); return gg(g) + ': ' + (c.errore ? '<span style="color:#b00020">' + esc(c.errore) + '</span>' : '<b>' + oreTesto(Math.floor(c.min / 60), c.min % 60) + '</b>' + (c.pausa ? ' (tolta la pausa, ' + oreTesto(Math.floor(c.pausa / 60), c.pausa % 60) + ')' : '')); }).join('<br>');
 }
@@ -885,7 +894,7 @@ function descrivi(r) {
   if (r.voce === 'ferie' && !r.tutta && r.descrizione) p.push(r.descrizione.toLowerCase());
   if (r.voce === 'ferie' || r.voce === 'permesso') p.push(r.tutta ? 'tutta la giornata' : fascia + oreTesto(r.ore, r.minuti));
   if (r.giorniLavoro !== undefined && r.dal !== r.al) p.push((r.giorniLavoro === 1 ? '1 giorno di lavoro' : r.giorniLavoro + ' giorni di lavoro') + (r.oreLavoro ? ' (' + num(r.oreLavoro) + ' ore)' : ''));
-  if (r.voce === 'straordinario') p.push(oreTesto(r.ore, r.minuti));
+  if (r.voce === 'straordinario') p.push(fascia + oreTesto(r.ore, r.minuti));
   if (r.voce === 'recupero') p.push(fascia + oreTesto(r.ore, r.minuti));
   if (r.voce === 'straordinario') p.push(r.bancaOre > 0 ? 'in banca ore' : 'pagate in busta');
   if (r.voce === 'malattia') p.push(r.certificato ? 'certificato n. ' + r.certificato : 'numero del certificato da aggiungere');
