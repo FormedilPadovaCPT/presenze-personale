@@ -432,6 +432,7 @@ button, input, select, textarea { border-radius: 4px; }
         <div class="mese-nav"><button class="piccolo muto" data-sposta-piano="-1" aria-label="Indietro">&lsaquo;</button><b id="pi-titolo"></b><button class="piccolo muto" data-sposta-piano="1" aria-label="Avanti">&rsaquo;</button></div>
         <p class="aiuto" id="pi-aiuto"></p>
         <div id="pi-legenda"></div>
+        <p class="finestre-mese" id="pi-anno"></p>
         <p class="finestre-mese" id="pi-finestre"></p>
         <div style="overflow-x:auto" id="pi-griglia"></div>
       </div>
@@ -1280,6 +1281,7 @@ function disegnaContatori(c) {
       grande: f.scritte ? num(x.restano) + ' <small>ore restano</small>' : num(x.usate) + ' <small>ore usate</small>',
       det: [f.scritte ? 'di ' + oreN(tot) + (x.residuo ? ' (' + num(x.residuo) + " dall'anno prima)" : '') + ' · usate ' + num(x.usate) : "le spettanze le scrive l'Amministrazione",
         f.scritte && f.mediaGiorno ? 'circa ' + num(Math.round(x.restano / (f.mediaGiorno / 60) * 2) / 2) + ' giorni' : '',
+        k === 'ferie' && x.giorniChiusura ? 'di cui chiusure della scuola: ' + (x.giorniChiusura === 1 ? '1 giorno' : x.giorniChiusura + ' giorni') + ' (' + oreN(x.chiusure) + ')' : '',
         x.inAttesa ? 'in attesa: ' + oreN(x.inAttesa) : '', f.scritte && x.restano < 0 ? '<b>oltre le ore spettanti</b>' : ''] }));
   });
   if (c.annui) c.annui.voci.forEach((v) => h.push(cartaConta({ titolo: v.nome, per: 'anno formativo ' + c.annui.anno, colore: /visit/i.test(v.nome) ? COLORI.malattia : COLORI.permesso, icona: /visit/i.test(v.nome) ? 'visita' : 'assemblea', totale: v.spettanti, usato: v.usate,
@@ -1446,6 +1448,10 @@ async function caricaPiano() {
     }).join('') + '<td><b>' + (n || '') + '</b></td></tr>';
   });
   $('pi-griglia').innerHTML = d.persone.length ? h + '</tbody></table>' : '<p class="vuoto">Nessun collega attivo.</p>';
+  const a = d.anno, MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+  $('pi-anno').innerHTML = a && (a.chiusure || a.festivita) ? '<b>Ferie decise dall\'ente nel ' + a.anno + ': ' + (a.chiusure === 1 ? '1 giorno' : a.chiusure + ' giorni') + '</b> di chiusura della scuola' +
+    (a.chiusure ? ' (' + Object.keys(a.mesi).sort().map((m) => MESI[+m.slice(5) - 1] + ' ' + a.mesi[m]).join(', ') + ')' : '') +
+    (a.bancaore ? ', più ' + a.bancaore + ' coperti con banca ore' : '') + '. Contano come ferie nei giorni in cui ciascuno lavora. Festività e patrono che cadono in settimana: ' + a.festivita + ', non costano ferie.' : '';
   $('pi-finestre').innerHTML = fin.length ? '<b>Finestre di area</b> (periodi consigliati per le ferie, non chiusure): ' + aree.map((a) => '<span style="white-space:nowrap"><i style="background:' + coloreArea(a, aree) + '"></i>' + esc(a) + '</span> ' +
     fin.filter((f) => f.area === a).map((f) => gg(f.dal).slice(0, 5) + '–' + gg(f.al).slice(0, 5) + (f.nota ? ' <span class="aiuto">(' + esc(f.nota) + ')</span>' : '')).join(', ')).join(' · ') : '';
   $('pi-legenda').innerHTML = '<div class="legenda"><span><i style="background:#e02020"></i>Ferie approvate</span><span><i style="background:#f6b3b3"></i>Ferie chieste, in attesa (?)</span><span><i style="background:#f0f1f3"></i>Sabato, domenica e giorni in cui non lavora</span>' + vociLegenda(d.ente) + '</div>';
