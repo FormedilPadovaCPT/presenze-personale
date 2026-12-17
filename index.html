@@ -34,13 +34,17 @@ header { background: #fff; border-bottom: 3px solid var(--ar); padding: 10px 16p
 .chi a.guida b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #fff; color: var(--ve-t); font-size: 14px; font-weight: 800; font-family: Georgia, serif; font-style: italic; }
 main { margin: 0; padding: 14px 24px; }
 @media (max-width: 520px) { main { padding: 10px; } }
+/* Sul telefono l'intestazione sta su una riga sola: a 375 px andava a capo e arrivava a 111 px (critica grafica del 17/12/2026). Il nome va su due righe piccole. */
+@media (max-width: 520px) { header { padding: 8px 12px; } .marchio { font-size: 17px; flex: 0 0 auto; } .marchio small { letter-spacing: .02em; white-space: nowrap; } .chi { display: flex; align-items: center; gap: 6px; } .chi a.guida { margin-left: 0; } #chi-nome { max-width: 5.5em; font-size: 13px; line-height: 1.15; text-align: right; } }
+@media (max-width: 359px) { .marchio { flex: 0 1 auto; } .marchio small { white-space: normal; } }
 .scheda { background: #fff; border: 1px solid var(--riga); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
 h1 { color: var(--ar); font-size: 26px; margin: 4px 0 6px; font-weight: 800; }
 h2 { font-size: 19px; margin: 0 0 10px; color: #333; }
 label { display: block; font-weight: 600; color: #333; margin: 12px 0 4px; font-size: 15px; }
 .aiuto { font-size: 13px; color: var(--gr); font-weight: 400; }
-input, select, textarea { font: inherit; width: 100%; padding: 10px 11px; border: 1.5px solid #c9ccd1; border-radius: 8px; background: #fff; color: #222; }
-input:focus, select:focus, textarea:focus { outline: none; border-color: var(--ar); }
+input, select, textarea { font: inherit; width: 100%; min-height: 44px; padding: 10px 11px; border: 1.5px solid #8a8f97; border-radius: 8px; background: #fff; color: #222; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--ar); box-shadow: 0 0 0 3px rgba(231, 80, 15, .3); }
+.cg:focus-visible { position: relative; z-index: 1; }
 textarea { min-height: 70px; resize: vertical; }
 .due { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 button { font: inherit; font-weight: 700; border: 0; border-radius: 8px; padding: 11px 18px; min-height: 44px; cursor: pointer; background: var(--ar-t); color: #fff; }
@@ -75,7 +79,7 @@ button:disabled { opacity: .5; cursor: default; }
 .mese-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .mese-nav b { font-size: 20px; color: #333; text-transform: capitalize; }
 .chiuso { display: inline-block; background: #eceef1; color: var(--gr); border-radius: 12px; padding: 2px 10px; font-size: 13px; font-weight: 700; }
-.calendario { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 6px 0 12px; }
+.calendario { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 6px 0 12px; }
 .calendario .gs { text-align: center; font-size: 13px; font-weight: 700; color: var(--tenue); }
 .giorno { background: #fff; border: 1px solid var(--riga); border-radius: 8px; min-height: 46px; padding: 3px; font-size: 12px; }
 .giorno.fuori { background: transparent; border-color: transparent; }
@@ -126,7 +130,7 @@ td.cod { font-weight: 800; color: var(--ar-t); white-space: nowrap; }
 tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
 .vuoto { color: var(--tenue); font-style: italic; padding: 10px 0; }
 .stato { display: inline-block; border-radius: 12px; padding: 1px 9px; font-size: 13px; font-weight: 700; vertical-align: 1px; }
-.segno.attesa { opacity: .5; outline: 1px dashed #333; }
+.segno.attesa { background: #fff !important; color: #3d4148; outline: 1.5px dashed #3d4148; outline-offset: -1.5px; } /* in attesa: bianco col bordo tratteggiato, leggibile (prima era schiarito al 50%, 17/12/2026) */
 .risposta { background: #f5f6f7; border-radius: 8px; padding: 7px 10px; margin-top: 6px; font-size: 14px; }
 .piano td.fa { background: #f6b3b3; color: #8a1212; font-weight: 700; }
 .decidi { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
@@ -162,10 +166,10 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
   <section id="v-primo" class="scheda centro nascosto">
     <h1>Primo avvio</h1>
     <p>Non c'è ancora nessun account. Crea quello dell'Amministrazione: poi da lì si creano gli account dei colleghi.</p>
-    <label>Il tuo nome e cognome</label><input id="p-nome" autocomplete="name">
-    <label>Nome utente <span class="aiuto">per esempio bertin.patrizia</span></label><input id="p-utente" autocapitalize="none" autocomplete="username">
-    <label>Password <span class="aiuto">almeno 10 caratteri</span></label><input id="p-pw" type="password" autocomplete="new-password">
-    <label>Ripeti la password</label><input id="p-pw2" type="password" autocomplete="new-password">
+    <label for="p-nome">Il tuo nome e cognome</label><input id="p-nome" autocomplete="name">
+    <label for="p-utente">Nome utente <span class="aiuto">per esempio bertin.patrizia</span></label><input id="p-utente" autocapitalize="none" autocomplete="username">
+    <label for="p-pw">Password <span class="aiuto">almeno 10 caratteri</span></label><input id="p-pw" type="password" autocomplete="new-password">
+    <label for="p-pw2">Ripeti la password</label><input id="p-pw2" type="password" autocomplete="new-password">
     <div class="azioni"><button id="b-primo">Crea e entra</button></div>
   </section>
 
@@ -173,8 +177,8 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
     <h1>Entra</h1>
     <p>Usa il nome utente e la password che ti ha dato l'Amministrazione.</p>
     <form id="f-accesso">
-      <label>Nome utente</label><input id="a-utente" autocapitalize="none" autocomplete="username">
-      <label>Password</label><input id="a-pw" type="password" autocomplete="current-password">
+      <label for="a-utente">Nome utente</label><input id="a-utente" autocapitalize="none" autocomplete="username">
+      <label for="a-pw">Password</label><input id="a-pw" type="password" autocomplete="current-password">
       <div class="azioni"><button type="submit">Entra</button></div>
     </form>
     <p class="aiuto" style="margin-top:14px">Hai dimenticato la password? Chiedi all'Amministrazione: te ne dà una nuova.</p>
@@ -184,9 +188,9 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
   <section id="v-cambio" class="scheda centro nascosto">
     <h1>Scegli la tua password</h1>
     <p id="cambio-perche">La password che ti hanno dato è provvisoria: scegline una tua. Non la sa nessun altro.</p>
-    <label>Password di adesso</label><input id="c-vecchia" type="password" autocomplete="current-password">
-    <label>Nuova password <span class="aiuto">almeno 10 caratteri</span></label><input id="c-nuova" type="password" autocomplete="new-password">
-    <label>Ripeti la nuova password</label><input id="c-nuova2" type="password" autocomplete="new-password">
+    <label for="c-vecchia">Password di adesso</label><input id="c-vecchia" type="password" autocomplete="current-password">
+    <label for="c-nuova">Nuova password <span class="aiuto">almeno 10 caratteri</span></label><input id="c-nuova" type="password" autocomplete="new-password">
+    <label for="c-nuova2">Ripeti la nuova password</label><input id="c-nuova2" type="password" autocomplete="new-password">
     <div class="azioni"><button id="b-cambio">Salva la password</button><button class="muto nascosto" id="b-cambio-annulla">Annulla</button></div>
   </section>
 
@@ -212,7 +216,7 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
 
     <div id="t-mese" class="nascosto">
       <div class="scheda">
-        <div class="mese-nav"><button class="piccolo muto" data-sposta="-1">&lsaquo;</button><b id="mm-titolo"></b><button class="piccolo muto" data-sposta="1">&rsaquo;</button></div>
+        <div class="mese-nav"><button class="piccolo muto" data-sposta="-1" aria-label="Indietro">&lsaquo;</button><b id="mm-titolo"></b><button class="piccolo muto" data-sposta="1" aria-label="Avanti">&rsaquo;</button></div>
         <div id="mm-chiuso"></div>
         <div id="mm-consegna"></div>
         <div id="mm-banca"></div>
@@ -242,9 +246,9 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
 
     <div id="t-tutte" class="nascosto">
       <div class="scheda">
-        <div class="mese-nav"><button class="piccolo muto" data-sposta-adm="-1">&lsaquo;</button><b id="ad-titolo"></b><button class="piccolo muto" data-sposta-adm="1">&rsaquo;</button></div>
+        <div class="mese-nav"><button class="piccolo muto" data-sposta-adm="-1" aria-label="Indietro">&lsaquo;</button><b id="ad-titolo"></b><button class="piccolo muto" data-sposta-adm="1" aria-label="Avanti">&rsaquo;</button></div>
         <div class="due">
-          <div><label>Persona</label><select id="ad-persona"><option value="">tutte</option></select></div>
+          <div><label for="ad-persona">Persona</label><select id="ad-persona"><option value="">tutte</option></select></div>
           <div><label>Mese</label><div class="azioni" style="margin-top:0"><button class="secondario" id="b-chiudi-mese"></button><a id="ad-foglio" target="_blank" class="aiuto" style="align-self:center">Apri il foglio</a></div></div>
         </div>
         <p class="aiuto" id="ad-stato"></p>
@@ -262,7 +266,7 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
 
     <div id="t-piano" class="nascosto">
       <div class="scheda">
-        <div class="mese-nav"><button class="piccolo muto" data-sposta-piano="-1">&lsaquo;</button><b id="pi-titolo"></b><button class="piccolo muto" data-sposta-piano="1">&rsaquo;</button></div>
+        <div class="mese-nav"><button class="piccolo muto" data-sposta-piano="-1" aria-label="Indietro">&lsaquo;</button><b id="pi-titolo"></b><button class="piccolo muto" data-sposta-piano="1" aria-label="Avanti">&rsaquo;</button></div>
         <p class="aiuto" id="pi-aiuto"></p>
         <div id="pi-legenda"></div>
         <div style="overflow-x:auto" id="pi-griglia"></div>
@@ -271,7 +275,7 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
 
     <div id="t-chi" class="nascosto">
       <div class="scheda">
-        <div class="mese-nav"><button class="piccolo muto" data-sposta-chi="-14">&lsaquo;</button><b id="ch-titolo"></b><button class="piccolo muto" data-sposta-chi="14">&rsaquo;</button></div>
+        <div class="mese-nav"><button class="piccolo muto" data-sposta-chi="-14" aria-label="Indietro">&lsaquo;</button><b id="ch-titolo"></b><button class="piccolo muto" data-sposta-chi="14" aria-label="Avanti">&rsaquo;</button></div>
         <p class="aiuto" id="ch-aiuto"></p>
         <div id="ch-elenco"></div>
       </div>
@@ -289,7 +293,7 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
         <h2 id="or-titolo">Orario</h2>
         <div id="or-storia"></div>
         <p class="aiuto">In ogni giorno scrivi le ore (8 oppure 7,5) o le fasce (8:00-12:00, 13:00-17:00). Sotto, la pausa pranzo: con quella l'app toglie da sola la pausa da un permesso «dalle-alle» che la attraversa. Un giorno di 6 ore o meno si conta senza pausa. Lascia vuoto il giorno in cui non lavora. L'orario vale dalla data che scrivi; quello di prima resta per i giorni prima. Con la stessa data correggi quello già scritto.</p>
-        <label>Vale dal</label><input type="date" id="or-dal" style="max-width:220px">
+        <label for="or-dal">Vale dal</label><input type="date" id="or-dal" style="max-width:220px">
         <div id="or-a" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:8px"></div>
         <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:normal"><input type="checkbox" id="or-alterna" style="width:auto"> Due settimane che si alternano (la settimana della data «Vale dal» è la prima)</label>
         <div id="or-b" class="nascosto" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:8px"></div>
@@ -301,7 +305,7 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
       <div class="scheda nascosto" id="sp-pannello">
         <h2 id="sp-titolo">Ferie e permessi</h2>
         <p class="aiuto">In ore, dalla busta paga: per l'anno, le ore che maturano e quelle rimaste dall'anno prima. Con queste l'app dice a ogni collega, in «Il mio mese», quante ore di ferie e di permessi gli restano: toglie le ferie e i permessi normali approvati, quelli del registro e le chiusure della scuola. Ex festività e ROL insieme fanno il monte dei permessi. Con lo stesso anno correggi quello già scritto.</p>
-        <label>Anno</label><input id="sp-anno" inputmode="numeric" autocomplete="off" style="max-width:140px">
+        <label for="sp-anno">Anno</label><input id="sp-anno" inputmode="numeric" autocomplete="off" style="max-width:140px">
         <div id="sp-campi" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:8px"></div>
         <label style="margin-top:12px">Da dove viene</label><input id="sp-fonte" autocomplete="off" placeholder="per esempio: busta paga di dicembre 2026">
         <div id="sp-gia" class="aiuto" style="margin-top:8px"></div>
@@ -311,19 +315,19 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
       <div class="scheda">
         <h2>Storico dal registro in Excel</h2>
         <p class="aiuto">Porta nell'app il file condiviso del registro presenze, così ogni collega vede i suoi giorni, i rimborsi e la banca ore dell'anno. Il file va prima messo nel tuo Drive e aperto in Fogli Google e salvato con File → Salva come foglio Google; qui si incolla il link del foglio Google che nasce. Ci vuole circa mezzo minuto. I mesi del file sostituiscono quelli già caricati, gli altri restano. I colleghi che non hanno ancora l'accesso vengono creati senza password.</p>
-        <label>Link del file del registro, salvato come Foglio Google</label><input id="st-link" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/d/…">
+        <label for="st-link">Link del file del registro, salvato come Foglio Google</label><input id="st-link" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/d/…">
         <div class="azioni" style="margin-top:10px"><button id="b-storico">Carica lo storico</button></div>
         <div id="st-esito" class="aiuto"></div>
       </div>
       <div class="scheda">
         <h2>Nuovo collega</h2>
         <div class="due">
-          <div><label>Nome e cognome</label><input id="n-nome"></div>
-          <div><label>Nome utente <span class="aiuto">es. rossi.mario</span></label><input id="n-utente" autocapitalize="none"></div>
+          <div><label for="n-nome">Nome e cognome</label><input id="n-nome"></div>
+          <div><label for="n-utente">Nome utente <span class="aiuto">es. rossi.mario</span></label><input id="n-utente" autocapitalize="none"></div>
         </div>
         <div class="due">
-          <div><label>Password provvisoria <span class="aiuto">almeno 10 caratteri</span></label><input id="n-pw" autocomplete="off"></div>
-          <div><label>Ruolo</label><select id="n-ruolo"><option value="dipendente">Dipendente</option><option value="amministrazione">Amministrazione</option><option value="direttore">Direttore</option></select></div>
+          <div><label for="n-pw">Password provvisoria <span class="aiuto">almeno 10 caratteri</span></label><input id="n-pw" autocomplete="off"></div>
+          <div><label for="n-ruolo">Ruolo</label><select id="n-ruolo"><option value="dipendente">Dipendente</option><option value="amministrazione">Amministrazione</option><option value="direttore">Direttore</option></select></div>
         </div>
         <p class="aiuto">La password provvisoria si dà a voce o su un foglietto, mai per mail. Al primo accesso il collega ne sceglie una sua.</p>
         <div class="azioni"><button id="b-nuova-persona">Crea l'accesso</button></div>
@@ -331,7 +335,7 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
     </div>
   </section>
 </main>
-<div class="avviso nascosto" id="avviso"></div>
+<div class="avviso nascosto" id="avviso" role="status" aria-live="polite"></div>
 
 <script>
 const ICONE = {
@@ -527,7 +531,7 @@ function disegnaNav() {
 $('nav').addEventListener('click', (ev) => { const b = ev.target.closest('[data-scheda]'); if (b) { S.vedi = null; apri(b.dataset.scheda); } });
 function apri(k) {
   if (k === 'password') { $('cambio-perche').textContent = 'Per cambiare la tua password.'; return vista('cambio'); }
-  document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('attiva', b.dataset.scheda === k));
+  document.querySelectorAll('#nav button').forEach((b) => { b.classList.toggle('attiva', b.dataset.scheda === k); if (b.dataset.scheda === k) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   ['segnala', 'mese', 'richieste', 'decidere', 'tutte', 'piano', 'chi', 'persone'].forEach((x) => $('t-' + x).classList.toggle('nascosto', x !== k));
   if (k === 'segnala') { S.modifica = null; mostraScelta(); }
   if (k === 'mese') caricaMese();
@@ -552,9 +556,9 @@ function opzioniOre(sel) { let h = ''; for (let i = 0; i <= 12; i++) h += '<opti
 function opzioniMinuti(sel) { return [0, 15, 20, 30, 40, 45].map((m) => '<option' + (String(sel) === String(m) ? ' selected' : '') + '>' + m + '</option>').join(''); }
 function oraInput(x) { const m = /^(\d{1,2}):(\d{2})$/.exec(x || ''); return m ? m[1].padStart(2, '0') + ':' + m[2] : ''; }
 function campoOre(r) {
-  let h = '<div class="due"><div><label>Ore</label><select id="f-ore">' + opzioniOre(r ? r.ore : 0) + '</select></div><div><label>Minuti</label><select id="f-minuti">' + opzioniMinuti(r ? r.minuti : 0) + '</select></div></div>';
+  let h = '<div class="due"><div><label for="f-ore">Ore</label><select id="f-ore">' + opzioniOre(r ? r.ore : 0) + '</select></div><div><label for="f-minuti">Minuti</label><select id="f-minuti">' + opzioniMinuti(r ? r.minuti : 0) + '</select></div></div>';
   if (VOCI_LAVORO.includes(S.voce.chiave)) h += '<p class="aiuto" style="margin:10px 0 2px">Oppure scrivi <b>dalle</b> e <b>alle</b>: l\'app conta le ore sul tuo orario e toglie da sola la pausa.</p>' +
-    '<div class="due"><div><label>Dalle</label><input type="time" id="f-dalle" value="' + oraInput(r && r.dalle) + '"></div><div><label>Alle</label><input type="time" id="f-alle" value="' + oraInput(r && r.alle) + '"></div></div><p class="aiuto" id="f-conto"></p>';
+    '<div class="due"><div><label for="f-dalle">Dalle</label><input type="time" id="f-dalle" value="' + oraInput(r && r.dalle) + '"></div><div><label for="f-alle">Alle</label><input type="time" id="f-alle" value="' + oraInput(r && r.alle) + '"></div></div><p class="aiuto" id="f-conto"></p>';
   return h;
 }
 function minutiOra(x) { const m = /^(\d{1,2}):(\d{2})$/.exec(x || ''); return m ? +m[1] * 60 + +m[2] : null; }
@@ -577,7 +581,7 @@ function apriModulo(chiave, r) {
   $('m-titolo').innerHTML = icona(chiave).replace('class="ic"', 'class="ic" style="display:inline-flex;vertical-align:middle;margin-right:8px"') + esc(v.etichetta) + (r ? ' <span class="chiuso">modifica</span>' : '');
   let h = v.spiega ? '<p class="aiuto" style="margin:-6px 0 0">' + esc(v.spiega) + '</p>' : '';
   if (v.tipi.length) {
-    h += '<label>' + (chiave === 'permesso' ? 'Che permesso?' : chiave === 'malattia' ? 'Di che assenza si tratta?' : chiave === 'copertura' ? 'Con che cosa la copri?' : 'Che attività?') + '</label><div class="scelte" data-gruppo="tipo">' +
+    h += '<label id="g-tipo">' + (chiave === 'permesso' ? 'Che permesso?' : chiave === 'malattia' ? 'Di che assenza si tratta?' : chiave === 'copertura' ? 'Con che cosa la copri?' : 'Che attività?') + '</label><div class="scelte" role="group" aria-labelledby="g-tipo" data-gruppo="tipo">' +
       v.tipi.map((t) => '<button type="button" class="scelta' + (r && r.tipo === t ? ' si' : '') + '" data-valore="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>';
     if (r) S.scelte.tipo = r.tipo;
     if (chiave === 'copertura') h += '<p class="aiuto">Nei giorni di chiusura della scuola le ferie non si chiedono: se hai ferie dell\'anno prima, ex festività, permessi o banca ore da smaltire, qui scegli che cosa usare. Decide l\'Amministrazione; finché non risponde, e se non scegli niente, la chiusura vale come sempre (ferie, o banca ore nelle chiusure con banca ore).</p>';
@@ -586,22 +590,23 @@ function apriModulo(chiave, r) {
   if (v.giornata) {
     const tutta = r ? r.tutta : true;
     S.scelte.tutta = tutta;
-    h += '<label>È tutta la giornata?</label><div class="scelte" data-gruppo="tutta"><button type="button" class="scelta' + (tutta ? ' si' : '') + '" data-valore="si">Sì, tutta la giornata</button><button type="button" class="scelta' + (!tutta ? ' si' : '') + '" data-valore="no">No, solo qualche ora</button></div>';
+    h += '<label id="g-tutta">È tutta la giornata?</label><div class="scelte" role="group" aria-labelledby="g-tutta" data-gruppo="tutta"><button type="button" class="scelta' + (tutta ? ' si' : '') + '" data-valore="si">Sì, tutta la giornata</button><button type="button" class="scelta' + (!tutta ? ' si' : '') + '" data-valore="no">No, solo qualche ora</button></div>';
     h += '<div id="f-blocco-ore" class="' + (tutta ? 'nascosto' : '') + '">' + campoOre(r) + '<p class="aiuto">Mezza giornata = 4 ore. Se tocchi più giorni, le ore valgono per ciascun giorno.</p></div>';
   }
   if (v.ore) h += campoOre(r);
   if (chiave === 'straordinario') {
     const dest = r ? (r.bancaOre > 0 ? 'banca' : 'pagato') : '';
     if (dest) S.scelte.destinazione = dest;
-    h += '<label>Queste ore come le vuoi?</label><div class="scelte" data-gruppo="destinazione"><button type="button" class="scelta' + (dest === 'banca' ? ' si' : '') + '" data-valore="banca">In banca ore: le recupero più avanti</button><button type="button" class="scelta' + (dest === 'pagato' ? ' si' : '') + '" data-valore="pagato">Pagate in busta</button></div>';
+    h += '<label id="g-dest">Queste ore come le vuoi?</label><div class="scelte" role="group" aria-labelledby="g-dest" data-gruppo="destinazione"><button type="button" class="scelta' + (dest === 'banca' ? ' si' : '') + '" data-valore="banca">In banca ore: le recupero più avanti</button><button type="button" class="scelta' + (dest === 'pagato' ? ' si' : '') + '" data-valore="pagato">Pagate in busta</button></div>';
   }
   if (chiave === 'straordinario' || chiave === 'recupero' || chiave === 'permesso' || chiave === 'copertura') h += '<div class="banca" id="f-saldo">' + (S.banca ? testoSaldo(S.banca) : 'Banca ore: carico il saldo&hellip;') + '</div>';
   if (chiave === 'straordinario' && S.tetto) h += '<p class="aiuto" style="margin-top:-2px">Tetto della banca ore: ' + S.tetto + ' ore di saldo; oltre, le ore si pagano. La regola va ancora confermata dal Direttore: per ora l\'app avvisa e basta.</p>';
-  if (v.km) h += '<div class="due"><div><label>Chilometri</label><input id="f-km" inputmode="numeric" value="' + (r ? r.km : '') + '" placeholder="45"></div><div><label>Da dove a dove?</label><input id="f-desc" value="' + esc(r ? r.descrizione : '') + '" placeholder="Padova - Stanghella e ritorno"></div></div>';
-  if (v.euro) h += '<div class="due"><div><label>Importo in euro</label><input id="f-euro" inputmode="decimal" value="' + (r ? String(r.euro).replace('.', ',') : '') + '" placeholder="12,50"></div><div><label>Che spesa?</label><input id="f-desc" value="' + esc(r ? r.descrizione : '') + '" placeholder="parcheggio"></div></div><p class="aiuto">Lo scontrino si consegna all\'Amministrazione.</p>';
-  if (chiave === 'malattia') h += '<p class="aiuto">Bastano i giorni: il motivo non si scrive.</p><label>Numero di protocollo del certificato <span class="aiuto">se ce l\'hai già</span></label><input id="f-certificato" autocomplete="off" inputmode="text" maxlength="40" value="' + esc(r ? r.certificato || '' : '') + '" placeholder="il numero che ti dà il medico"><p class="aiuto">Con questo numero l\'Amministrazione ritrova il certificato. Se il medico non te l\'ha ancora dato, comunica adesso i giorni e aggiungilo dopo con «Modifica».</p>';
-  h += '<label>Note per l\'Amministrazione <span class="aiuto">se serve</span></label><textarea id="f-note">' + esc(r ? r.note : '') + '</textarea>';
+  if (v.km) h += '<div class="due"><div><label for="f-km">Chilometri</label><input id="f-km" inputmode="numeric" value="' + (r ? r.km : '') + '" placeholder="45"></div><div><label for="f-desc">Da dove a dove?</label><input id="f-desc" value="' + esc(r ? r.descrizione : '') + '" placeholder="Padova - Stanghella e ritorno"></div></div>';
+  if (v.euro) h += '<div class="due"><div><label for="f-euro">Importo in euro</label><input id="f-euro" inputmode="decimal" value="' + (r ? String(r.euro).replace('.', ',') : '') + '" placeholder="12,50"></div><div><label for="f-desc">Che spesa?</label><input id="f-desc" value="' + esc(r ? r.descrizione : '') + '" placeholder="parcheggio"></div></div><p class="aiuto">Lo scontrino si consegna all\'Amministrazione.</p>';
+  if (chiave === 'malattia') h += '<p class="aiuto">Bastano i giorni: il motivo non si scrive.</p><label for="f-certificato">Numero di protocollo del certificato <span class="aiuto">se ce l\'hai già</span></label><input id="f-certificato" autocomplete="off" inputmode="text" maxlength="40" value="' + esc(r ? r.certificato || '' : '') + '" placeholder="il numero che ti dà il medico"><p class="aiuto">Con questo numero l\'Amministrazione ritrova il certificato. Se il medico non te l\'ha ancora dato, comunica adesso i giorni e aggiungilo dopo con «Modifica».</p>';
+  h += '<label for="f-note">Note per l\'Amministrazione <span class="aiuto">se serve</span></label><textarea id="f-note">' + esc(r ? r.note : '') + '</textarea>';
   $('m-campi').innerHTML = h;
+  $('m-campi').querySelectorAll('.scelta').forEach((x) => x.setAttribute('aria-pressed', String(x.classList.contains('si'))));
   S.cal = { mese: r ? r.dal.slice(0, 7) : S.mese, scelti: new Set(r ? giorniTra(r.dal, r.al) : []), gia: null };
   disegnaCalScelta();
   $('m-errore').textContent = '';
@@ -686,7 +691,7 @@ function disegnaCalScelta() {
   const vuoti = (new Date(Date.UTC(y, mo - 1, 1)).getUTCDay() + 6) % 7;
   const ora = new Date(), oggi = isoDi(new Date(Date.UTC(ora.getFullYear(), ora.getMonth(), ora.getDate())));
   const gia = S.cal.gia && S.cal.gia.mese === m ? S.cal.gia : null;
-  let h = '<div class="cal-testa"><button type="button" class="piccolo muto" data-cal="-1">&lsaquo;</button><b>' + nomeMese(m) + '</b><button type="button" class="piccolo muto" data-cal="1">&rsaquo;</button></div>';
+  let h = '<div class="cal-testa"><button type="button" class="piccolo muto" data-cal="-1" aria-label="Indietro">&lsaquo;</button><b>' + nomeMese(m) + '</b><button type="button" class="piccolo muto" data-cal="1" aria-label="Avanti">&rsaquo;</button></div>';
   if (gia && gia.chiuso) h += '<p class="aiuto"><span class="chiuso">Mese chiuso</span> In questo mese non si segna più: chiedi all\'Amministrazione.</p>';
   h += '<div class="calendario" style="--sel:' + COLORI[S.voce.chiave] + '">' + ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'].map((g) => '<div class="gs">' + g + '</div>').join('');
   for (let i = 0; i < vuoti; i++) h += '<div class="giorno fuori"></div>';
@@ -694,7 +699,7 @@ function disegnaCalScelta() {
     const iso = m + '-' + String(g).padStart(2, '0');
     const segni = gia ? gia.righe.filter((r) => r.stato !== 'respinta' && r.dal <= iso && r.al >= iso && !(S.modifica && r.id === S.modifica.id)) : [];
     const e = gia && enteDi(gia.ente, iso), preso = S.cal.scelti.has(iso);
-    h += '<div class="giorno cg' + (fineSettimana(iso) || nonLavora(iso) ? ' fine' : '') + (preso ? ' preso' : e ? ' ente' : '') + (enteBloccato(iso) || fuoriLavoro(iso) || nonChiusura(iso) ? ' ente-no' : '') + (iso === oggi ? ' oggi' : '') + '"' + (!preso ? attrEnte(e) : '') + ' data-giorno="' + iso + '"><div class="n">' + g + '</div>' + (e ? '<span class="ente-t">' + ENTE[e.tipo][2] + '</span>' : '') + '<div class="segni">' +
+    h += '<div class="giorno cg' + (fineSettimana(iso) || nonLavora(iso) ? ' fine' : '') + (preso ? ' preso' : e ? ' ente' : '') + (enteBloccato(iso) || fuoriLavoro(iso) || nonChiusura(iso) ? ' ente-no' : '') + (iso === oggi ? ' oggi' : '') + '"' + (!preso ? attrEnte(e) : '') + ' data-giorno="' + iso + '" role="button" tabindex="0" aria-pressed="' + !!preso + '" aria-label="' + gg(iso) + (e ? ', ' + esc(e.etichetta) : '') + '"><div class="n">' + g + '</div>' + (e ? '<span class="ente-t">' + ENTE[e.tipo][2] + '</span>' : '') + '<div class="segni">' +
       segni.map((r) => '<span class="segno' + (r.stato === 'in attesa' ? ' attesa' : '') + '" style="background:' + COLORI[r.voce] + '">' + BREVE[r.voce] + '</span>').join('') + '</div></div>';
   }
   $('f-cal').innerHTML = h + '</div>' + (gia ? legendaEnte(gia.ente) : '');
@@ -726,6 +731,13 @@ async function caricaGia(m) {
     }
   } catch (e) { if (S.cal && S.cal.mese === m) msgCal('Non riesco a leggere il mese: riprova fra poco.', 'err'); }
 }
+// Da tastiera: Invio o spazio su un giorno fanno come il clic, e il fuoco resta sullo stesso giorno dopo che il calendario si ridisegna.
+$('m-campi').addEventListener('keydown', (ev) => {
+  const cella = ev.target.closest('[data-giorno]');
+  if (!cella || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+  ev.preventDefault(); const iso = cella.dataset.giorno; cella.click();
+  const di = document.querySelector('[data-giorno="' + iso + '"]'); if (di) di.focus();
+});
 $('m-campi').addEventListener('click', (ev) => {
   const cella = ev.target.closest('[data-giorno]');
   if (cella) {
@@ -742,7 +754,7 @@ $('m-campi').addEventListener('click', (ev) => {
   if (nav) { S.cal.mese = spostaMese(S.cal.mese, +nav.dataset.cal); return disegnaCalScelta(); }
   const b = ev.target.closest('.scelta'); if (!b) return;
   const g = b.parentElement.dataset.gruppo;
-  b.parentElement.querySelectorAll('.scelta').forEach((x) => x.classList.toggle('si', x === b));
+  b.parentElement.querySelectorAll('.scelta').forEach((x) => { x.classList.toggle('si', x === b); x.setAttribute('aria-pressed', String(x === b)); });
   if (g === 'tipo') S.scelte.tipo = b.dataset.valore;
   if (g === 'destinazione') S.scelte.destinazione = b.dataset.valore;
   if (g === 'tutta') { S.scelte.tutta = b.dataset.valore === 'si'; $('f-blocco-ore').classList.toggle('nascosto', S.scelte.tutta); riepilogoGiorni(); aggiornaConto(); }
@@ -900,7 +912,7 @@ function disegnaCalendario(righe, ente, storico) {
       storico.filter((x) => x.data === iso).map((x) => '<span class="segno" title="' + esc(x.descrizione) + '" style="background:' + (GRUPPO[x.gruppo] || GRUPPO.Altro) + '">' + esc(String(x.codice || 'BO').split(/[ +]/)[0].slice(0, 6)) + '</span>').join('') + '</div></div>';
   }
   $('mm-cal').innerHTML = h;
-  $('mm-legenda').innerHTML = legendaEnte(ente) + (righe.some((r) => r.stato === 'in attesa') ? '<div class="legenda"><span><i style="background:#c9ccd1;opacity:.5;outline:1px dashed #333"></i>Segno sbiadito: in attesa di risposta</span></div>' : '');
+  $('mm-legenda').innerHTML = legendaEnte(ente) + (righe.some((r) => r.stato === 'in attesa') ? '<div class="legenda"><span><i style="background:#fff;outline:1.5px dashed #3d4148;outline-offset:-1.5px"></i>Segno tratteggiato: in attesa di risposta</span></div>' : '');
 }
 $('mm-chiuso').addEventListener('click', (ev) => { if (ev.target.dataset.torna) { S.vedi = null; caricaMese(); } });
 /** Modifica, ritira o elimina: dal mio mese e dalle mie richieste. */
@@ -943,7 +955,7 @@ async function caricaDecidere() {
     (n ? '<br><b>' + (n === 1 ? 'Una richiesta dell\'Amministrazione aspetta' : n + ' richieste dell\'Amministrazione aspettano') + ' il Direttore, che non ha ancora l\'accesso:</b> crealo in &laquo;Colleghi&raquo; col ruolo Direttore.' : '') +
     (d.avvisoFallito ? '<br><b>Una mail di avviso non è partita</b> (' + esc(d.avvisoFallito.quando) + ': ' + esc(d.avvisoFallito.dettaglio) + '). Le richieste sono comunque qui: dillo a Renato.' : '');
   $('de-elenco').innerHTML = d.righe.length ? d.righe.map((r) => rigaSeg(r, { nome: r.nome, pulsanti: false, sotto: infoDecidere(r) +
-    '<div class="decidi"><input maxlength="500" data-risp="' + esc(r.id) + '" placeholder="' + (r.stato === 'comunicata' ? 'Nota per il collega (se serve)' : 'Risposta per il collega (serve se non approvi)') + '">' +
+    '<div class="decidi"><input maxlength="500" data-risp="' + esc(r.id) + '" aria-label="Risposta al collega per questa richiesta" placeholder="' + (r.stato === 'comunicata' ? 'Nota per il collega (se serve)' : 'Risposta per il collega (serve se non approvi)') + '">' +
     (r.stato === 'comunicata' ? '<button class="piccolo" data-esito="vista" data-id="' + esc(r.id) + '">Vista</button>'
       : '<button class="piccolo" data-esito="approvata" data-id="' + esc(r.id) + '">Approva</button><button class="piccolo muto" data-esito="respinta" data-id="' + esc(r.id) + '">Non approvare</button>') + '</div>' })).join('')
     : '<p class="vuoto">Nessuna richiesta da decidere.</p>';
@@ -1051,7 +1063,8 @@ function disegnaTutte() {
 $('b-chiudi-mese').addEventListener('click', async () => {
   const chiudi = !S.tutte.chiuso;
   if (chiudi && !confirm('Chiudere ' + nomeMese(S.meseAdm) + '? I colleghi non potranno più cambiare le segnalazioni di questo mese.')) return;
-  try { await server('chiudiMese', S.token, S.meseAdm, chiudi); avviso(chiudi ? 'Mese chiuso.' : 'Mese riaperto.'); caricaTutte(); } catch (e) {}
+  const b = $('b-chiudi-mese'); b.disabled = true; // un secondo clic durante l'attesa non manda la richiesta due volte
+  try { await server('chiudiMese', S.token, S.meseAdm, chiudi); avviso(chiudi ? 'Mese chiuso.' : 'Mese riaperto.'); caricaTutte(); } catch (e) {} finally { b.disabled = false; }
 });
 document.querySelectorAll('[data-sposta-piano]').forEach((b) => b.addEventListener('click', () => { S.mesePiano = spostaMese(S.mesePiano || S.meseAdm, +b.dataset.spostaPiano); caricaPiano(); }));
 async function caricaPiano() {
@@ -1138,7 +1151,7 @@ function apriSpettanze(u, anno) {
   const sp = (p.spettanze || {})[anno] || {};
   $('sp-titolo').textContent = 'Ferie e permessi di ' + p.nome;
   $('sp-anno').value = anno;
-  $('sp-campi').innerHTML = CAMPI_SP.map(([k, n]) => '<div><label>' + n + ' <span class="aiuto">ore</span></label><input id="sp-' + k + '" inputmode="decimal" autocomplete="off" value="' + (sp[k] == null ? '' : num(sp[k])) + '"></div>').join('');
+  $('sp-campi').innerHTML = CAMPI_SP.map(([k, n]) => '<div><label for="sp-' + k + '">' + n + ' <span class="aiuto">ore</span></label><input id="sp-' + k + '" inputmode="decimal" autocomplete="off" value="' + (sp[k] == null ? '' : num(sp[k])) + '"></div>').join('');
   $('sp-fonte').value = sp.fonte || '';
   const gia = Object.keys(p.spettanze || {}).sort();
   $('sp-gia').innerHTML = gia.length ? 'Già scritte: ' + gia.map((y) => '<b>' + esc(y) + '</b>' + (p.spettanze[y].scrittoDa ? ' (' + esc(p.spettanze[y].scrittoDa) + ' ' + esc(p.spettanze[y].scrittoIl) + ')' : '')).join(', ') + '. Cambia l\'anno per vederle.' : 'Per ' + esc(p.nome) + ' non è ancora scritto nessun anno.';
@@ -1163,7 +1176,7 @@ $('sp-salva').addEventListener('click', async () => {
 // ---------------------------------------------------------------- l'orario di un collega (solo Amministrazione)
 const GG_ORARIO = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
 function campiGiorni(pref, sett) {
-  return GG_ORARIO.map((n, i) => '<div><label>' + n + '</label><input id="' + pref + i + '" autocomplete="off" placeholder="8 oppure 8:00-12:00, 13:00-17:00" value="' + esc(sett ? testoGiorno(sett[i]) : '') + '"></div>').join('');
+  return GG_ORARIO.map((n, i) => '<div><label for="' + pref + i + '">' + n + '</label><input id="' + pref + i + '" autocomplete="off" placeholder="8 oppure 8:00-12:00, 13:00-17:00" value="' + esc(sett ? testoGiorno(sett[i]) : '') + '"></div>').join('');
 }
 function apriOrario(u) {
   const p = S.persone.find((x) => x.utente === u);
@@ -1225,11 +1238,12 @@ $('b-pw-tutti').addEventListener('click', async () => {
   const pw = prompt('Password provvisoria per i ' + senza.length + ' colleghi senza password (almeno 10 caratteri). La cambieranno al primo accesso.');
   if (pw === null) return;
   if (prompt('Scrivila di nuovo per conferma:') !== pw) { avviso('Le due password non sono uguali: non ho cambiato niente.', 'err'); return; }
+  const b = $('b-pw-tutti'); b.disabled = true;
   try {
     const r = await server('passwordProvvisoriaATutti', S.token, pw);
     avviso('Fatto per ' + r.colleghi.length + ' colleghi. Vale fino al ' + gg(r.scade) + '.');
     caricaPersone();
-  } catch (e) {}
+  } catch (e) {} finally { b.disabled = false; }
 });
 $('pe-righe').addEventListener('click', async (ev) => {
   const vd = ev.target.dataset.vedi, sa = ev.target.dataset.saldo;
@@ -1242,7 +1256,7 @@ $('pe-righe').addEventListener('click', async (ev) => {
     const d = prompt('Da che giorno vale questo saldo? (gg/mm/aaaa). Dal giorno dopo l\'app aggiunge e toglie da sola.', dflt);
     if (d === null) return;
     const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(d.trim());
-    if (!m) { avviso('Data non valida: scrivi gg/mm/aaaa.'); return; }
+    if (!m) { avviso('Data non valida: scrivi gg/mm/aaaa.', 'err'); return; }
     try { await server('impostaSaldoBancaOre', S.token, sa, o, m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0')); avviso('Saldo salvato.'); caricaPersone(); } catch (e) {}
     return;
   }
