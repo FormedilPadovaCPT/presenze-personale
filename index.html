@@ -17,7 +17,7 @@ window.google = { script: { get run() {
 <base target="_top">
 <meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 /* Revisione del 16/12/2026 (accessibilità): --ar e --ve sono i colori del marchio, per filetti, icone e titoli grandi;
    --ar-t e --ve-t sono le loro tinte scure per le scritte e i fondi con scritta bianca, che arrivano almeno a 4,5:1 sul bianco. --tenue è il grigio delle scritte secondarie. */
@@ -168,13 +168,14 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
 .chi-oggi { border: 1.5px solid var(--riga); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; background: #fff; }
 .chi-oggi h3 { margin: 0; font-size: 18px; color: #333; }
 .chi-oggi > .aiuto { margin: 2px 0 8px; }
-.chi-tutti { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.chi-tutti li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 6px 10px; border-radius: 8px; background: #f4f5f6; border-left: 5px solid #c9ccd1; }
-.chi-tutti .nome { font-weight: 700; color: #333; }
-.chi-tutti .ora { grid-column: 1; font-size: 13.5px; color: var(--tenue); }
-.chi-tutti .st { grid-row: 1 / span 2; grid-column: 2; font-size: 13px; font-weight: 700; text-align: right; max-width: 12em; }
+.chi-tutti { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.chi-tutti li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 6px; align-content: start; padding: 6px 8px 7px 9px; border-radius: 8px; background: #f4f5f6; border-left: 5px solid #c9ccd1; min-width: 0; }
+.chi-tutti .nome { font-weight: 700; color: #333; line-height: 1.2; overflow-wrap: break-word; hyphens: auto; }
+.chi-tutti .ora { grid-column: 1 / -1; font-size: 13px; color: var(--tenue); line-height: 1.25; }
+.chi-tutti .st { grid-column: 1 / -1; font-size: 13px; font-weight: 700; line-height: 1.25; }
+.chi-tutti .spunta { grid-row: 1; grid-column: 2; width: 22px; height: 22px; border-radius: 50%; background: var(--ve-t); display: flex; align-items: center; justify-content: center; }
+.chi-tutti .spunta svg { width: 14px; height: 14px; stroke: #fff; fill: none; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 .chi-tutti li.presente { background: #eef6dd; border-left-color: var(--ve); }
-.chi-tutti li.presente .st { color: var(--ve-t); }
 .chi-tutti li.parte { background: #fff6dc; border-left-color: #e0a800; }
 .chi-tutti li.parte .st { color: #8a5a00; }
 .chi-tutti li.fuori { background: #f3eefa; border-left-color: #8a5cc2; }
@@ -215,7 +216,8 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
   .giorno { min-height: 64px; }
   .chi-due { display: grid; grid-template-columns: minmax(320px, 2fr) 3fr; gap: 16px; align-items: start; }
   .chi-oggi { margin-bottom: 0; position: sticky; top: 8px; }
-  #ch-elenco { display: grid; grid-template-columns: repeat(var(--colonne, 5), minmax(0, 1fr)); gap: 8px; align-content: start; }
+  /* Al computer le settimane stanno in un riquadro grigio chiaro, così i giorni bianchi non si perdono nel bianco (17/12/2026). */
+  #ch-elenco { display: grid; grid-template-columns: repeat(var(--colonne, 5), minmax(0, 1fr)); gap: 8px; align-content: start; background: #eceef1; border: 1.5px solid #d5d9de; border-radius: 10px; padding: 10px; }
   .chi-giorno { display: block; border: 1px solid var(--riga); border-radius: 10px; padding: 8px 10px 10px; min-height: 118px; background: #fff; }
   .chi-giorno .data { margin-bottom: 7px; padding-bottom: 5px; border-bottom: 1px solid var(--riga); }
   .chi-giorno .dd { display: inline; margin-left: 4px; font-weight: 600; color: var(--tenue); }
@@ -228,6 +230,71 @@ tr.eliminata td { color: #a0a4aa; text-decoration: line-through; }
 .centro { max-width: 420px; margin: 30px auto; }
 .errore-campo { color: var(--err); font-size: 14px; margin-top: 8px; font-weight: 600; }
 @media (max-width: 520px) { .due { grid-template-columns: 1fr; } h1 { font-size: 22px; } .giorno { min-height: 44px; } .calendario { gap: 3px; } .scheda { padding: 10px; } .chi a.guida { padding: 8px; margin-left: 8px; min-width: 44px; justify-content: center; } .chi a.guida .lungo { display: none; } }
+</style>
+<style id="veste-a">
+/* VESTE A con i pulsanti fissi, scelta dall'utente il 17/12/2026 fra le quattro proposte: intestazione arancione, titoli in Barlow Condensed,
+   voci a riquadri con la riga di colore sotto, angoli quasi squadrati. Le schede restano pulsanti che vanno a capo sulla fascia grigia.
+   Sta in un blocco suo, dopo lo stile di base, perché lo ritocca: chi cambia lo stile di base guarda anche qui. */
+:root { --fondo: #eceef0; }
+header { background: var(--ar-t); border-bottom: 0; padding: 14px 24px; }
+.marchio { color: #fff; font-family: 'Barlow Condensed', Barlow, sans-serif; font-size: 26px; letter-spacing: .01em; line-height: 1; }
+.marchio small { color: rgba(255,255,255,.82); font-family: Barlow, sans-serif; letter-spacing: .04em; font-size: 12px; margin-top: 3px; }
+.chi, .chi > span { color: #fff; }
+.chi button.muto { background: transparent; color: #fff; border-color: rgba(255,255,255,.7); }
+.chi a.guida { background: #fff; color: var(--ar-t); }
+.chi a.guida b { background: var(--ar-t); color: #fff; }
+main { padding: 0 24px 24px; }
+.scheda { border: 0; border-radius: 4px; padding: 20px; }
+h2 { font-family: 'Barlow Condensed', Barlow, sans-serif; font-size: 28px; font-weight: 700; color: #3a3e45; margin-bottom: 14px; }
+h1 { font-family: 'Barlow Condensed', Barlow, sans-serif; font-size: 34px; }
+.voci { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.voce-btn { flex-direction: column; align-items: flex-start; gap: 14px; min-height: 128px; border: 0; border-radius: 4px; background: #f4f5f6; border-bottom: 5px solid var(--vc, var(--ar)); padding: 14px; font-family: 'Barlow Condensed', Barlow, sans-serif; font-size: 20px; font-weight: 700; color: #2f3338; line-height: 1.05; }
+.voce-btn:hover { background: #fff; outline: 2px solid var(--vc, var(--ar)); }
+.ic { width: 44px; height: 44px; border-radius: 4px; }
+.scelta { border-radius: 4px; }
+button, input, select, textarea { border-radius: 4px; }
+.giorno, .cg { border-radius: 3px; }
+.giorno .n { font-family: 'Barlow Condensed', Barlow, sans-serif; font-size: 18px; }
+.cal-testa b, .mese-nav b { font-family: 'Barlow Condensed', Barlow, sans-serif; font-size: 26px; }
+.numero { border: 0; border-left: 5px solid var(--ar); border-radius: 0; background: #f4f5f6; }
+.numero b { font-family: 'Barlow Condensed', Barlow, sans-serif; font-size: 24px; display: block; }
+.riga-seg { border: 0; border-left: 6px solid; border-radius: 0; background: #fff; }
+.notizie { border: 0; border-radius: 4px; border-left: 6px solid var(--ve); }
+.vedi { border-radius: 4px; border: 0; border-left: 6px solid var(--ar); background: #fff; }
+@media (max-width: 520px) {
+  header { padding: 12px 14px; } .marchio { font-size: 22px; }
+  main { padding: 0 10px 16px; } .scheda { padding: 12px; } .schede-nav { margin: 0 -10px 12px; padding: 8px 10px; }
+  .voci { grid-template-columns: 1fr 1fr; gap: 8px; } .voce-btn { min-height: 0; gap: 8px; padding: 12px; font-size: 18px; } .ic { width: 36px; height: 36px; }
+}
+[data-voce="ferie"] .ic { background: #e02020; }
+[data-voce="permesso"] .ic { background: #565c66; }
+[data-voce="malattia"] .ic { background: #8b1e5a; }
+[data-voce="straordinario"] .ic { background: #7da421; }
+[data-voce="recupero"] .ic { background: #2f7fb5; }
+[data-voce="fuori"] .ic { background: #8a5cc2; }
+[data-voce="km"] .ic { background: #b07d00; }
+[data-voce="spese"] .ic { background: #1f7a3a; }
+[data-voce="copertura"] .ic { background: #2a9d63; }
+.voce-btn[data-voce="ferie"] { --vc: #e02020; }
+.voce-btn[data-voce="permesso"] { --vc: #565c66; }
+.voce-btn[data-voce="malattia"] { --vc: #8b1e5a; }
+.voce-btn[data-voce="straordinario"] { --vc: #7da421; }
+.voce-btn[data-voce="recupero"] { --vc: #2f7fb5; }
+.voce-btn[data-voce="fuori"] { --vc: #8a5cc2; }
+.voce-btn[data-voce="km"] { --vc: #b07d00; }
+.voce-btn[data-voce="spese"] { --vc: #1f7a3a; }
+.voce-btn[data-voce="copertura"] { --vc: #2a9d63; }
+
+
+/* Intestazione su una riga sul telefono, come nell'app (17/12/2026). */
+@media (max-width: 520px) { .marchio { font-size: 20px; } }
+
+/* Pulsanti fissi sulla fascia grigia: vanno a capo, non scorrono. Bianchi, quello aperto arancione; angoli a 4 px come il resto della A. */
+.schede-nav { background: var(--gr); margin: 0 -24px 18px; padding: 10px 24px; gap: 6px; flex-wrap: wrap; }
+.schede-nav button, .schede-nav a.fuori { border-radius: 4px; }
+@media (max-width: 520px) { .schede-nav { margin: 0 -10px 12px; padding: 8px 10px; } }
+.contatore, .chi-tutti li, .chi-oggi, #ch-elenco, .chi-giorno { border-radius: 4px; }
+.contatore h4 { font-family: 'Barlow Condensed', Barlow, sans-serif; font-size: 20px; }
 </style>
 <title>Presenze - FORMEDIL PADOVA</title></head>
 <body>
@@ -1383,8 +1450,11 @@ function disegnaChiTutti() {
   const parola = { presente: "c'è", fuori: 'fuori sede', assente: 'assente', riposo: 'non lavora', ente: 'chiusura', senza: 'orario da scrivere' };
   $('ch-tutti').innerHTML = g.tutti.map((x) => {
     const st = x.stato === 'parte' ? 'in parte, ' + esc(x.testo) : parola[x.stato] || '';
-    return '<li class="' + x.stato + (x.attesa ? ' attesa' : '') + '"><span class="nome">' + esc(x.nome) + '</span><span class="st">' + st + (x.attesa ? ' (da decidere)' : '') + (x.voce ? '<br><i style="font-weight:400">' + esc(x.voce) + '</i>' : '') + '</span>' +
-      '<span class="ora">' + (x.orario ? esc(/:/.test(x.orario) ? x.orario.replace(/, /g, ' · ') : x.orario + ' ore') : x.stato === 'riposo' ? 'non è un suo giorno di lavoro' : '&nbsp;') + '</span></li>';
+    // Chi c'è ha la spunta verde (chiesta dall'utente il 17/12/2026); per gli altri si scrive che cosa succede.
+    const segno = x.stato === 'presente' ? '<span class="spunta" role="img" aria-label="c\'è" title="c\'è"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' : '';
+    return '<li class="' + x.stato + (x.attesa ? ' attesa' : '') + '"><span class="nome">' + esc(x.nome) + '</span>' + segno +
+      '<span class="ora">' + (x.orario ? esc(/:/.test(x.orario) ? x.orario.replace(/, /g, ' · ') : x.orario + ' ore') : x.stato === 'riposo' ? 'non è un suo giorno' : '') + '</span>' +
+      (x.stato === 'presente' ? '' : '<span class="st">' + st + (x.attesa ? ' (da decidere)' : '') + (x.voce ? ' · <i style="font-weight:400">' + esc(x.voce) + '</i>' : '') + '</span>') + '</li>';
   }).join('');
 }
 function scegliGiornoChi(el) {
