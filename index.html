@@ -565,25 +565,35 @@ function campoOre(r) {
   const str = S.voce.chiave === 'straordinario';
   if (!VOCI_LAVORO.includes(S.voce.chiave) && !str) return oreMin;
   const soloOre = !!(r && !r.dalle && (Number(r.ore) || Number(r.minuti)));
-  return '<p class="aiuto" style="margin:10px 0 2px">' + (str ? 'Scrivi <b>dalle</b> e <b>alle</b>: le ore le conta l\'app.' : 'Scrivi <b>dalle</b> e <b>alle</b>: le ore le conta l\'app sul tuo orario, e toglie da sola la pausa.') + '</p>' +
+  return '<p class="aiuto" style="margin:10px 0 2px">' + (str ? 'Scrivi <b>dalle</b> e <b>alle</b>: le ore le conta l\'app, e toglie da sola la pausa pranzo se ci cade dentro.' : 'Scrivi <b>dalle</b> e <b>alle</b>: le ore le conta l\'app sul tuo orario, e toglie da sola la pausa.') + '</p>' +
     '<div class="due"><div><label for="f-dalle">Dalle</label><input type="time" id="f-dalle" value="' + oraInput(r && r.dalle) + '"></div><div><label for="f-alle">Alle</label><input type="time" id="f-alle" value="' + oraInput(r && r.alle) + '"></div></div><p class="aiuto" id="f-conto" aria-live="polite"></p>' +
+    (str ? '<label id="f-blocco-pausa" class="nascosto" style="display:flex;gap:8px;align-items:center;margin-top:4px;font-weight:normal"><input type="checkbox" id="f-inpausa" style="width:auto"' + (r && r.tipo === TIPO_IN_PAUSA ? ' checked' : '') + '> Ho lavorato anche durante la pausa pranzo: conta tutto il tempo</label>' : '') +
     '<details class="solo-ore" id="f-solo-ore"' + (soloOre ? ' open' : '') + '><summary>Non sai l\'orario preciso? Scrivi solo quante ore</summary>' + oreMin + '</details>';
 }
+const TIPO_IN_PAUSA = 'Anche in pausa pranzo';
 function minutiOra(x) { const m = /^(\d{1,2}):(\d{2})$/.exec(x || ''); return m ? +m[1] * 60 + +m[2] : null; }
 /** Sotto i campi dalle-alle, il conto per ogni giorno scelto: così si vede prima di inviare. */
 function aggiornaConto() {
   const el = $('f-conto');
   if (!el) return;
+  const bp = $('f-blocco-pausa');
+  if (bp) bp.classList.add('nascosto');
   const a = minutiOra(val('f-dalle')), b = minutiOra(val('f-alle'));
   if (a === null && b === null) { el.textContent = ''; return; }
   if (a === null || b === null) { el.textContent = 'Scrivi tutte e due le ore.'; return; }
   if (b <= a) { el.textContent = "L'ora di fine viene prima di quella d'inizio."; return; }
   const giorni = [...S.cal.scelti].sort();
   if (S.voce.chiave === 'straordinario') {
-    // Fuori orario: le ore sono dalle-alle. Se si accavalla all'orario del giorno lo si dice, senza fermare: decide l'Amministrazione.
+    // Le ore fra dalle e alle, tolta la pausa pranzo, come contoStraordinario_ del server. Se si accavalla all'orario del
+    // giorno lo si dice, senza fermare: decide l'Amministrazione.
     const o = giorni.length ? orarioIl(S.orari, giorni[0]) : null;
+    const senza = contoStraordinario(giorni.length ? pauseDelGiorno(S.orari, giorni[0]) : [], a, b);
+    // Chi ha lavorato anche in pausa lo spunta, e conta tutto il tempo (17/12/2026)
+    if (bp && senza.pausa) bp.classList.remove('nascosto');
+    const inPausa = !!(senza.pausa && $('f-inpausa') && $('f-inpausa').checked);
+    const c = inPausa ? { min: b - a, pausa: 0 } : senza;
     const dentro = o && o.fasce ? o.fasce.reduce((t, f) => t + Math.max(0, Math.min(b, f[1]) - Math.max(a, f[0])), 0) : 0;
-    el.innerHTML = '<b>' + oreTesto(Math.floor((b - a) / 60), (b - a) % 60) + '</b>' + (b - a > 720 ? '. <span style="color:#b00020">Al massimo si segnano 12 ore.</span>' : '') +
+    el.innerHTML = '<b>' + oreTesto(Math.floor(c.min / 60), c.min % 60) + '</b>' + (c.pausa ? ' (tolta la pausa, ' + oreTesto(Math.floor(c.pausa / 60), c.pausa % 60) + ')' : inPausa ? ' (compresa la pausa pranzo)' : '') + (c.min > 720 ? '. <span style="color:#b00020">Al massimo si segnano 12 ore.</span>' : '') +
       (dentro ? '<br><span style="color:#b00020">Attenzione: ' + oreTesto(Math.floor(dentro / 60), dentro % 60) + ' cadono dentro il tuo orario di quel giorno (' + o.fasce.map((f) => hhmm(f[0]) + '-' + hhmm(f[1])).join(', ') + '). Lo straordinario è il tempo fuori orario: controlla le ore. Puoi inviare lo stesso.</span>' : '');
     return;
   }
@@ -595,6 +605,7 @@ $('m-campi').addEventListener('input', (ev) => {
   if (ev.target.id === 'f-dalle' || ev.target.id === 'f-alle') { if ($('f-solo-ore')) { $('f-ore').value = '0'; $('f-minuti').value = '0'; } aggiornaConto(); }
 });
 $('m-campi').addEventListener('change', (ev) => {
+  if (ev.target.id === 'f-inpausa') aggiornaConto();
   if ((ev.target.id === 'f-ore' || ev.target.id === 'f-minuti') && $('f-dalle') && (+val('f-ore') || +val('f-minuti'))) { $('f-dalle').value = ''; $('f-alle').value = ''; aggiornaConto(); }
 });
 function apriModulo(chiave, r) {
@@ -701,6 +712,26 @@ function contoFascia(o, a, b) {
   if (min <= 0) return { errore: 'in quelle ore sei in pausa, non serve un permesso' };
   if (min > o.min) return { errore: 'è più del tuo orario di quel giorno: segna la giornata intera' };
   return { min: min, pausa: b - a - min };
+}
+/** Le pause pranzo di un giorno, come pauseDelGiorno_ del server: fra le fasce, o la pausa scritta, o quella solita della persona. */
+function pauseDelGiorno(lista, iso) {
+  let r = null;
+  (lista || []).forEach((x) => { if (!x.errore && x.dal <= iso) r = x; });
+  if (!r) return [];
+  const stacchi = (f) => f.slice(1).map((x, i) => [f[i][1], x[0]]);
+  const g = orarioIl(lista, iso);
+  if (g && g.fasce && g.fasce.length > 1) return stacchi(g.fasce);
+  if (g && g.pausa) return [g.pausa];
+  const pr = String(r.pausa || '').split('-').map(minutiOra);
+  if (pr.length === 2 && pr[0] !== null && pr[1] !== null) return [pr];
+  const conFasce = r.a.concat(r.b || []).find((x) => x.fasce && x.fasce.length > 1);
+  return conFasce ? stacchi(conFasce.fasce) : [];
+}
+/** Straordinario dalle-alle, come contoStraordinario_ del server: tolta la pausa; tutto dentro la pausa conta intero. */
+function contoStraordinario(pause, a, b) {
+  let tolta = pause.reduce((t, p) => t + Math.max(0, Math.min(b, p[1]) - Math.max(a, p[0])), 0);
+  if (tolta >= b - a) tolta = 0;
+  return { min: b - a - tolta, pausa: tolta };
 }
 /** Mezza giornata di ferie, come mezzaGiornata_ del server: mattina = dall'inizio dell'orario alla pausa, pomeriggio = dalla fine
  *  della pausa alla fine; con le sole ore la metà del giorno; un giorno senza pausa non si divide. */
@@ -862,6 +893,7 @@ $('b-salva').addEventListener('click', async () => {
   const ferie = S.voce.chiave === 'ferie';
   if (ferie) Object.assign(base, { mezza: S.scelte.quanto === 'mezza' ? S.scelte.parte || '' : '' }, S.scelte.quanto === 'ore' ? {} : { ore: '', minuti: '', dalle: '', alle: '' });
   base.deroga = senzaPreavviso() ? S.scelte.deroga || '' : '';
+  base.inPausa = !!($('f-inpausa') && $('f-inpausa').checked && !$('f-blocco-pausa').classList.contains('nascosto'));
   $('m-errore').textContent = '';
   if (ferie && S.scelte.quanto === 'mezza' && !S.scelte.parte) { $('m-errore').textContent = 'Scegli mattina o pomeriggio.'; return; }
   if (!periodi.length) { $('m-errore').textContent = 'Tocca almeno un giorno sul calendario.'; return; }
