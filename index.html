@@ -6,7 +6,7 @@ window.google = { script: { get run() {
   const p = new Proxy({}, { get: (t, k) => {
     if (k === 'withSuccessHandler') return (f) => { ok = f; return p; };
     if (k === 'withFailureHandler') return (f) => { ko = f; return p; };
-    return (...arg) => fetch("https://script.google.com/macros/s/AKfycbynGQGqRWUc8sqqQB1WM0fWJnuaA55KncSfj9K9bh_OLzKyqiU9Wsr-mwWJenfhuP4E0g/exec", { method: 'POST', credentials: 'omit', redirect: 'follow', body: JSON.stringify({ fn: k, arg }) })
+    return (...arg) => fetch("https://script.google.com/macros/s/AKfycbxiMW4a8GvTwl1oq1k2CAeOcb4f9DziGIrAU48Q_T5hS9o2s4hz87WnaStRyaiznQNS/exec", { method: 'POST', credentials: 'omit', redirect: 'follow', body: JSON.stringify({ fn: k, arg }) })
       .then((r) => { if (!r.ok) throw new Error('risposta ' + r.status); return r.json(); })
       .then((r) => (r.errore ? ko(new Error(r.errore)) : ok(r.valore)),
             () => ko(new Error('Non riesco a raggiungere il registro: controlla la connessione e riprova.')));
